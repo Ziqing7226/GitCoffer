@@ -36,8 +36,19 @@ everything on the disks you chose.
   after a crash it can remain, holding the same facts, until the next
   operation clears it. It contains nothing from the repository.
 - **Nothing else.** The tool writes no configuration, cache, database,
-  or log files — nothing outside the vault directory (plus, when you
-  ask for it, an export bundle; see below).
+  or log files. Two things are written outside the vault, both where
+  you direct: an export bundle (see below), and — with
+  `gitcoffer key add -keyfile <path>` — the key file itself, created
+  with random bytes at the path you give if it does not exist yet.
+
+## Temporary files
+
+While a push or a repack runs, plaintext pack data and a scratch
+repository are kept in the operating system's temporary directory
+(names starting with `coffer-pack-` or `coffer-repo-`) and deleted
+when the operation finishes. If an operation is killed mid-flight,
+leftovers stay in the temp directory like any other temp file, until
+the system's own cleanup removes them.
 
 ## The passphrase and credential caching
 

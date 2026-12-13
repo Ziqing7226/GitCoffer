@@ -9,11 +9,12 @@
   predate the fix; the next release builds with the patched toolchain.
 - Privacy: PRIVACY.md — what the tool does with data: the plaintext
   vault header's exact contents, the transient lock file (hostname and
-  process id), passphrase handling through git's credential system
-  (with the helper-by-helper caching list, including the plaintext
-  `store` caveat), key files, exports, and deletion; telemetry and
-  processors: none, the code has no networking. Linked from the
-  README; the winget PrivacyUrl points to it.
+  process id), the plaintext temp files a push or repack keeps in the
+  OS temporary directory, passphrase handling through git's credential
+  system (with the helper-by-helper caching list, including the
+  plaintext `store` caveat), key files, exports, and deletion;
+  telemetry and processors: none, the code has no networking. Linked
+  from the README; the winget PrivacyUrl points to it.
 - winget manifest (the 1.0.0 store submission), per the reviewer's
   requests: Git.Git ≥ 2.30.0 declared as a package dependency; the
   description now says key-file slots also require the separately
