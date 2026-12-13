@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Privacy: PRIVACY.md — what the tool does with data: the plaintext
+  vault header's exact contents, passphrase handling through git's
+  credential system (with the helper-by-helper caching table,
+  including the plaintext `store` caveat), key files, exports, and
+  deletion; telemetry and processors: none, the code has no
+  networking. Linked from the README; the winget PrivacyUrl points to
+  it.
+- winget manifest (the 1.0.0 store submission), per the reviewer's
+  requests: Git.Git ≥ 2.30.0 declared as a package dependency; the
+  description now says key-file slots also require the separately
+  stored key file; PrivacyUrl added.
 - Versioning convention: a.b.c with positive integers — a is the major
   direction, b the minor direction (its goals are written down before
   work starts), c the rc counter of the current direction; candidates

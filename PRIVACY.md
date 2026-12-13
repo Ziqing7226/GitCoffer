@@ -1,0 +1,96 @@
+# Privacy policy
+
+GitCoffer is a local tool: it stores an encrypted copy of a git
+repository inside a folder — a *vault* — on a disk you choose. This
+page describes what the software does with your data. It applies to the
+binaries published under [Ziqing7226/GitCoffer](https://github.com/Ziqing7226/GitCoffer),
+however you installed them.
+
+## In one sentence
+
+The tool makes no network connections, collects nothing, and keeps
+everything on the disks you chose.
+
+## What is stored, and where
+
+- **Vault content.** Whatever you push into a vault — commits,
+  branches, tags, file contents — is encrypted and written only to the
+  vault directory. Your local working repository stays a normal git
+  repository, plain and standard; Coffer adds nothing to it.
+- **Vault header.** One small file inside the vault (`vault.meta`) is
+  intentionally not encrypted: without it, the vault could not ask
+  for your passphrase. It stores a random vault id, the creation time,
+  the key-slot parameters (the Argon2id cost settings, their salts, and
+  the wrapped, encrypted key material), and — for key-file slots — the
+  recorded path of the key file. It never contains your passphrase,
+  the key file's content, repository data, branch names, or your file
+  names.
+- **Object files.** Everything else in the vault is ciphertext with
+  random file names; the manifest, which lists the refs, is encrypted
+  as well. Anyone holding the disk without the passphrase sees
+  ciphertext, the header facts above, and the filesystem's own
+  metadata (file count, approximate sizes).
+- **Nothing else.** The tool writes no configuration, cache, database,
+  or log files — nothing outside the vault directory (plus, when you
+  ask for it, an export bundle; see below).
+
+## The passphrase and credential caching
+
+The passphrase is requested through git's own credential flow: a
+terminal prompt (or VSCode's native input box), or — if you configured
+one — your git credential helper.
+
+After a successful push or pull, Coffer reports the passphrase as
+valid to git (`git credential approve`), so a configured helper may
+remember it. What happens then is decided by your git configuration:
+
+- `cache` keeps it in memory for a timeout, then forgets it;
+- Git Credential Manager, `wincred`, and `osxkeychain` store it in the
+  operating system's credential store;
+- the plain `store` helper writes it to an unencrypted file
+  (`~/.git-credentials`) — do not use that helper if you do not want
+  the passphrase on disk.
+
+Coffer itself never writes the passphrase to any file, log, or
+registry; it exists in process memory only while a command runs. The
+exact approve and reject commands are in the
+[user guide](docs/user-guide.md).
+
+## Key files (optional second factor)
+
+A key-file slot requires two secrets: the passphrase and the bytes of a
+key file you keep somewhere else. The key file's content is fed into
+the same key derivation as the passphrase. The file itself is never
+copied into the vault; only its recorded path is stored in the vault
+header, so the vault knows where the file was when the slot was
+created. The path is a hint, not a secret — and losing the key file
+makes the slot unopenable.
+
+## Exports
+
+`gitcoffer export-bundle` decrypts a vault into a standard git bundle
+at a path you choose, on your machine. It is the escape hatch: plain
+data exists only where you put it, for as long as you keep it.
+
+## Deletion and uninstall
+
+- **Vault.** Delete the vault directory and the data is gone: the tool
+  keeps nothing elsewhere, and there is no server-side copy.
+- **Program.** Uninstalling removes the binaries only. Vault
+  directories are yours; they stay where they are.
+- **Credentials.** A cached passphrase is removed with
+  `git credential reject`, or through your helper's own settings.
+
+## Telemetry and processors
+
+None. The binaries make no outbound network connections — no
+telemetry, no analytics, no crash reports, no update checks. No third
+party processes your data: there is no service, no backend, and no
+account. If you installed through a package manager (winget, Homebrew,
+scoop), that manager's own telemetry — if any — is governed by its
+policy, not by this project.
+
+## Contact
+
+Questions about this policy can be raised in the project's
+[issue tracker](https://github.com/Ziqing7226/GitCoffer/issues).

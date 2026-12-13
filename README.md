@@ -294,6 +294,9 @@ Coffer protects **repository data at rest on the remote medium**.
 
 The full analysis is in [docs/threat-model.md](docs/threat-model.md).
 
+The tool collects nothing — no telemetry, no analytics, no network
+connections at all. The full statement is in [PRIVACY.md](PRIVACY.md).
+
 ## Choosing an approach
 
 Which copy needs encrypting? Usually not the server — it sits in a
@@ -355,6 +358,7 @@ the [threat model](docs/threat-model.md) and the
 | [Vault format specification](docs/format-spec.md) | normative on-disk format — build against this |
 | [Support matrix](docs/support-matrix.md) | tested configurations and explicit boundaries |
 | [Threat model](docs/threat-model.md) | what Coffer does and does not protect |
+| [Privacy policy](PRIVACY.md) | what the tool does — and does not do — with your data |
 | [Choosing an approach](docs/choosing-an-approach.md) | the four ways to encrypt an offsite copy, and when each fits |
 | [Development plan](docs/development.md) | stack, phases, testing strategy, conventions |
 | [Contributing](CONTRIBUTING.md) | repository rules and how to contribute |
