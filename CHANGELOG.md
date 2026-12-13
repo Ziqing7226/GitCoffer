@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Toolchain: Go 1.27.5 — encoding/json builds many error values from a
+  crafted small input (GO-2026-7038 / CVE-2026-97050, a DoS-class
+  flaw) and sits on the vault-header and manifest parse paths; the
+  standard library fixed it in 1.27.5. The 1.0.0 release binaries
+  predate the fix; the next release builds with the patched toolchain.
 - Privacy: PRIVACY.md — what the tool does with data: the plaintext
   vault header's exact contents, passphrase handling through git's
   credential system (with the helper-by-helper caching table,
