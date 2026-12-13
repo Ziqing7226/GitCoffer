@@ -26,10 +26,11 @@ everything on the disks you chose.
   the key file's content, repository data, branch names, or your file
   names.
 - **Object files and the manifest.** Everything else in the vault is
-  ciphertext with random file names — the packs of repository data, and
-  the manifest, which lists the branch and tag names. Anyone holding the
-  disk without the passphrase sees ciphertext, the header facts above,
-  and the filesystem's own metadata (file count, approximate sizes).
+  ciphertext: the packs of repository data sit under random file names,
+  and the manifest — which lists the branch and tag names — is kept in
+  numbered generations. Anyone holding the disk without the passphrase
+  sees ciphertext, the header facts above, and the filesystem's own
+  metadata (file count, approximate sizes).
 - **Lock file.** While an operation has the vault open for writing, a
   small `vault.lock` file names the machine (its hostname) and the
   process id holding the lock. It exists only during the operation —
