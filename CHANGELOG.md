@@ -8,12 +8,12 @@
   standard library fixed it in 1.27.5. The 1.0.0 release binaries
   predate the fix; the next release builds with the patched toolchain.
 - Privacy: PRIVACY.md — what the tool does with data: the plaintext
-  vault header's exact contents, passphrase handling through git's
-  credential system (with the helper-by-helper caching table,
-  including the plaintext `store` caveat), key files, exports, and
-  deletion; telemetry and processors: none, the code has no
-  networking. Linked from the README; the winget PrivacyUrl points to
-  it.
+  vault header's exact contents, the transient lock file (hostname and
+  process id), passphrase handling through git's credential system
+  (with the helper-by-helper caching list, including the plaintext
+  `store` caveat), key files, exports, and deletion; telemetry and
+  processors: none, the code has no networking. Linked from the
+  README; the winget PrivacyUrl points to it.
 - winget manifest (the 1.0.0 store submission), per the reviewer's
   requests: Git.Git ≥ 2.30.0 declared as a package dependency; the
   description now says key-file slots also require the separately

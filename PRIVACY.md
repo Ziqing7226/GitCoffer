@@ -25,11 +25,16 @@ everything on the disks you chose.
   recorded path of the key file. It never contains your passphrase,
   the key file's content, repository data, branch names, or your file
   names.
-- **Object files.** Everything else in the vault is ciphertext with
-  random file names; the manifest, which lists the refs, is encrypted
-  as well. Anyone holding the disk without the passphrase sees
-  ciphertext, the header facts above, and the filesystem's own
-  metadata (file count, approximate sizes).
+- **Object files and the manifest.** Everything else in the vault is
+  ciphertext with random file names — the packs of repository data, and
+  the manifest, which lists the branch and tag names. Anyone holding the
+  disk without the passphrase sees ciphertext, the header facts above,
+  and the filesystem's own metadata (file count, approximate sizes).
+- **Lock file.** While an operation has the vault open for writing, a
+  small `vault.lock` file names the machine (its hostname) and the
+  process id holding the lock. It exists only during the operation —
+  after a crash it can remain, holding the same facts, until the next
+  operation clears it. It contains nothing from the repository.
 - **Nothing else.** The tool writes no configuration, cache, database,
   or log files — nothing outside the vault directory (plus, when you
   ask for it, an export bundle; see below).
@@ -94,3 +99,5 @@ policy, not by this project.
 
 Questions about this policy can be raised in the project's
 [issue tracker](https://github.com/Ziqing7226/GitCoffer/issues).
+
+Last updated: 2026-12-13.
