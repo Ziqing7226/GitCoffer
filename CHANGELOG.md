@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Docs wording: the README intro and the guide's clone paragraph no
+  longer say the repository comes back from the vault "alone" — with
+  a key-file slot the passphrase alone does not open the vault; the
+  wording now matches the store description's "with the configured
+  credentials".
+- development.md: the maintainer added a 1.1.0 feature — key-file
+  slots record only the content id (`keyfile_id`), never a path, so
+  the header no longer carries text that can reveal a username;
+  existing slots keep opening unchanged.
 - Toolchain: Go 1.27.5 — encoding/json builds many error values from a
   crafted small input (GO-2026-7038 / CVE-2026-97050, a DoS-class
   flaw) and sits on the vault-header and manifest parse paths; the

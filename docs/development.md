@@ -273,6 +273,21 @@ damaging anything.
   equivalent — so periodic health checks exist without a daemon.
   (2026-10-14)
 - **Migratable key-file paths** (above).
+- **Key-file slots: no path in the header** (maintainer decision,
+  2026-12-14). The plaintext vault header records a second-factor
+  slot's key-file path — text that can reveal a username and hints at
+  where the second factor lives. New key-file slots will record only
+  the content id (`keyfile_id`, the SHA-256 of the file's bytes), and
+  opening recognizes the file by content — the search the
+  migratable-paths item introduced (the vault directory and its
+  parent). Slots recorded by earlier versions keep opening exactly as
+  before, so the compatibility rule above holds; the change is in
+  what `key add`/`rekey` record and what the open path accepts, not
+  in the format. The guide's registered-path section, the move
+  command's key-file notes, and the status/doctor output need
+  rewording to match; the fallback when no matching file sits near
+  the vault (error text, and whether an environment variable may
+  point at one) is decided during implementation.
 - **gc repacking** (above) — reclaims deleted history for real.
 - **Vault move command** — `gitcoffer move <vault> <new-path>` relocates
   a vault directory and nothing more: GitHub↔vault relocations stay the

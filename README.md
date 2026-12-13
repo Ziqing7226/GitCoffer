@@ -26,9 +26,9 @@
 
 Coffer turns any folder on a removable or second disk into an encrypted
 git remote. `git push` works as always — but what reaches the disk is
-encrypted. Without the passphrase, the files are noise. With it, the
-whole repository — every branch, tag, and commit — is restored from the
-vault alone.
+encrypted. Without the passphrase, the files are noise. With the right
+credentials, the whole repository — every branch, tag, and commit —
+comes back from the vault.
 
 This is the stable **1.0.0** release, tested across three operating
 systems and real drives ([how Coffer is tested](#how-coffer-is-tested)).

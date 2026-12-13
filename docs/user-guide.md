@@ -117,8 +117,8 @@ $ git clone coffer::/mnt/usb/myproject.coffer
 ```
 
 Everything — every branch, tag, and commit — is reconstructed from the
-vault alone. A git repository is ~40 MB of history? The vault is a
-complete backup, not a mirror of your working files.
+vault. A git repository is ~40 MB of history? The vault is a complete
+backup, not a mirror of your working files.
 
 ### Multiple projects: one vault each
 
