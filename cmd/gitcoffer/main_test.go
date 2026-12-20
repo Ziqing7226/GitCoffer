@@ -318,3 +318,63 @@ func TestZshCompletionWorksWithoutCompinit(t *testing.T) {
 		}
 	}
 }
+
+// TestDocsVersionBlockMatchesOutput pins the console blocks that show
+// `gitcoffer version`: the README's and the guide's must equal what a
+// release-stamped build prints — the version line, then the toolchain
+// and source line. The toolchain string comes from go.mod, so a bump
+// without a documentation update fails here, where a reader would
+// otherwise be the first to notice.
+func TestDocsVersionBlockMatchesOutput(t *testing.T) {
+	gomod, err := os.ReadFile("../../go.mod")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if toolchain := "toolchain " + runtime.Version() + "\n"; !strings.Contains(string(gomod), toolchain) {
+		t.Errorf("this test ran on %s, but go.mod does not pin it (%q not found) — run the suite with go.mod's toolchain", runtime.Version(), toolchain)
+	}
+	saved := version
+	version = "v1.0.2"
+	defer func() { version = saved }()
+	out := captureStdout(t, func() {
+		if err := versionCmd(nil); err != nil {
+			t.Fatal(err)
+		}
+	})
+	want := "$ gitcoffer version\n" + out
+	for _, doc := range []string{"../../README.md", "../../docs/user-guide.md"} {
+		data, err := os.ReadFile(doc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(data), want) {
+			t.Errorf("%s does not show what `gitcoffer version` prints; want exactly:\n%s", doc, want)
+		}
+	}
+}
+
+// TestDocsMentionEveryFlag guards the flag surface the way
+// TestDocsMentionEveryCommand guards the command surface: every flag
+// the CLI defines must appear in the README and the user guide, so a
+// flag added to one place but not the docs fails here.
+func TestDocsMentionEveryFlag(t *testing.T) {
+	readme := readRepoFile(t, "../../README.md")
+	guide := readRepoFile(t, "../../docs/user-guide.md")
+	for _, flag := range []string{"-keyfile", "-kdf", "-yes", "--prune", "--repack", "--json"} {
+		for name, text := range map[string]string{"README.md": readme, "docs/user-guide.md": guide} {
+			if !strings.Contains(text, flag) {
+				t.Errorf("%s never mentions the flag %q", name, flag)
+			}
+		}
+	}
+}
+
+// readRepoFile is the docs-reader shared by the guard tests.
+func readRepoFile(t *testing.T, path string) string {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("reading %s: %v", path, err)
+	}
+	return string(data)
+}

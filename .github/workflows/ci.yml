@@ -20,6 +20,16 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
+      - name: gofmt
+        # The convention (docs/development.md) is gofmt-clean source;
+        # this step makes it a failure instead of a habit.
+        shell: bash
+        run: |
+          unformatted=$(gofmt -l ./cmd ./internal)
+          if [ -n "$unformatted" ]; then
+            echo "$unformatted" | sed 's/^/::error::GOFMT: not gofmt-clean: /'
+            exit 1
+          fi
       - name: Vet
         shell: bash
         run: |

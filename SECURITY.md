@@ -36,7 +36,10 @@ coercion, forgotten passphrases) are accepted by design.
 
 ## Supported versions
 
-Only the latest release line receives fixes. Pre-releases (version
-suffixes like `-pre`) are for evaluation; the vault format they write is
-the frozen v1 and remains readable by future releases, but the tooling
-itself is not yet supported long-term.
+Only the latest release line receives fixes. Release candidates — a
+patch number above zero, such as 1.0.2, published as pre-releases (see
+[CONTRIBUTING.md](CONTRIBUTING.md#versioning)) — are for evaluation.
+They open every vault the stable release opens. New vaults they create
+use format v2, which the 1.0.0 and 1.0.1 binaries refuse: a vault made
+or migrated with a candidate needs that candidate or a newer release
+to open it.

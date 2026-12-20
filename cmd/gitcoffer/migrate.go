@@ -5,7 +5,7 @@ package main
 // rolled-back manifest (an older generation's bytes re-filed under a
 // newer name) is rejected instead of merely warned about. The command is
 // explicit on purpose: nothing ever upgrades a vault automatically, and
-// the one-way door — binaries older than 1.1.0 refuse a v2 vault — is
+// the one-way door — the 1.0.0 and 1.0.1 binaries refuse a v2 vault — is
 // stated before anything is touched.
 
 import (
@@ -46,15 +46,15 @@ func migrateCmd(args []string) error {
 	if resume {
 		fmt.Println("This vault has an interrupted migration (format v2, v1-sealed generations remain).")
 		fmt.Println("Re-running finishes it: every remaining generation is resealed and the migration")
-		fmt.Println("window is closed. The one-way door still applies: binaries older than 1.1.0 refuse")
+		fmt.Println("window is closed. The one-way door still applies: the 1.0.0 and 1.0.1 binaries refuse")
 		fmt.Println("this vault.")
 	} else {
 		// The one-way door, stated before anything is touched.
 		fmt.Printf("This vault (id %s) is on format v1. Migrating converts it to v2, in place:\n", meta.ID)
 		fmt.Println("  - v2 rejects rolled-back manifests at authentication time (v1 only warns after the fact);")
 		fmt.Println("  - object data is not re-encrypted, and clones keep working with the same URL;")
-		fmt.Println("  - binaries older than 1.1.0 REFUSE a v2 vault. On a drive you hand to another")
-		fmt.Println("    machine, migrate only when that machine runs GitCoffer 1.1.0 or newer.")
+		fmt.Println("  - the 1.0.0 and 1.0.1 binaries REFUSE a v2 vault. On a drive you hand to another")
+		fmt.Println("    machine, migrate only when that machine runs GitCoffer 1.0.2 or newer.")
 	}
 	confirmed := *yes
 	if !confirmed {

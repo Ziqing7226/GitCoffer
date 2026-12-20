@@ -146,10 +146,14 @@ Normative details live in [format-spec.md](format-spec.md).
   a format change.
 - Object data is encrypted under a random 32-byte data key (DEK). Each key
   slot stores the DEK sealed under its own KEK. Consequence: **rekeying
-  touches the tiny manifest, not the object store.**
+  touches only the tiny vault.meta, not the object store.**
 - Payloads are sealed with **XChaCha20-Poly1305** AEAD. Additional
   authenticated data binds every ciphertext to the vault, its role, and its
   position, so records cannot be replayed or reordered undetected.
+- A manifest's additional authenticated data also carries its generation
+  number (format v2, the format of every new vault): an older manifest's
+  ciphertext re-filed under a newer generation's name fails
+  authentication instead of being detected afterwards.
 - Object files are immutable; a manifest commit is write-temp, fsync, atomic
   rename. An interrupted push loses at most that push.
 
@@ -178,10 +182,10 @@ what the file's bytes hash to — never a path, so the plaintext header
 says nothing about where the second factor lives — and the file is
 located by content: at the path named by the `COFFER_KEYFILE`
 environment variable, or among the files in the folder holding the
-vault and in the vault folder itself. The file itself deliberately
-lives away from the vault — losing it locks out that slot, which is the
-point. Slots made by versions before 1.0.2 recorded a path and still
-read it first.
+vault and in the vault folder itself. The file is not part of the
+vault; keeping it away from the vault is the stronger setup — losing
+it locks out that slot, which is the point. Slots made by versions
+before 1.0.2 recorded a path and still read it first.
 
 For users who prefer cleaner-looking remotes, git URL rewriting hides the
 scheme in everyday output:

@@ -149,12 +149,12 @@ func TestRekeyRefreshesKeyfileID(t *testing.T) {
 }
 
 // TestPreRecognitionSlotGetsNoRecognition pins the honest boundary: a
-// slot without keyfile_id (made by a pre-1.1.0 binary, which recorded
-// only the path) is NOT recognized by content — the file sitting next
-// to the vault does not satisfy it.
+// slot without keyfile_id (made by a binary before 1.0.2, which
+// recorded only the path and no hash) is NOT recognized by content — the file
+// sitting next to the vault does not satisfy it.
 func TestPreRecognitionSlotGetsNoRecognition(t *testing.T) {
 	vaultDir, keyfile, _ := keyfileVault(t)
-	// The pre-1.1.0 slot shape: a recorded path and no content hash.
+	// The pre-1.0.2 slot shape: a recorded path and no content hash.
 	recordPath(t, vaultDir, keyfile)
 	rewriteSlot(t, vaultDir, func(sl *crypto.Slot) { sl.KeyfileID = "" })
 

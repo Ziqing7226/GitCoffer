@@ -1,6 +1,7 @@
-# Vault Format Specification (v1)
+# Vault Format Specification (v1, v2)
 
-Status: **normative; format v1 is frozen.** The key words MUST, MUST NOT,
+Status: **normative; format v1 is frozen, and format v2 is defined in
+§9 as a delta from it.** The key words MUST, MUST NOT,
 SHOULD, and MAY are to be interpreted as described in RFC 2119. This
 document is the single source of truth for the on-disk format; any change to
 the format requires bumping `format_version`.
@@ -48,8 +49,9 @@ authentication.
 
 ## 3. `vault.meta` (plaintext)
 
-A single JSON object, created by `gitcoffer init`, rewritten only by
-`gitcoffer rekey` — in both cases atomically (§6).
+A single JSON object, created by `gitcoffer init` and rewritten by
+`init`, `rekey`, `key add`, `key remove`, `backoff`, and `migrate` —
+always atomically (§6).
 
 ```json
 {
@@ -110,11 +112,15 @@ Rules:
   3. a content search: a shallow, bounded scan of the vault's parent
      directory and the vault directory itself, regular files only (a
      file found by content MUST hash to `keyfile_id`).
+- `backoff` (optional, the same version-free class) records that the
+  vault's interactive wrong-passphrase delay is switched on. It is CLI
+  prompting behavior only — never key material or a format rule — and
+  readers written before it ignore it.
 - The KEK is `Argon2id(passphrase, salt, m, t, p)` for the slot's stored
   parameters. A slot succeeds if and only if its `dek` field authenticates.
 - `salt` is 16 bytes at creation; readers SHOULD accept salts of at least
-  8 bytes (the Argon2id minimum). Vault and slot identifiers are 32
-  lowercase hex characters.
+  8 bytes (the Argon2id minimum). Vault identifiers are 32 lowercase
+  hex characters; a slot's `id` is a non-negative integer.
 
 ## 4. Manifest (encrypted)
 
@@ -193,7 +199,8 @@ Writers MUST persist with this ordering:
 2. **Manifest**: write to `manifest.<n+1>.tmp`, fsync, rename to
    `manifest.<n+1>`, fsync the directory, then unlink generations older
    than `generations.kept` allows.
-3. **`vault.meta`** (init/rekey only): same temp–fsync–rename–fsync pattern.
+3. **`vault.meta`** (meta commands: init, rekey, key add/remove,
+   backoff, migrate): same temp–fsync–rename–fsync pattern.
 
 A crash at any point leaves either the previous state or the new state —
 never a mixture. Any `.tmp` file a reader finds is garbage by definition;

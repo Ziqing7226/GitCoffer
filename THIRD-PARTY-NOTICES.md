@@ -54,4 +54,5 @@ same BSD 3-Clause notice as above (Copyright (c) The Go Authors).
 
 GitCoffer's design follows the path proven by git-remote-gcrypt
 (GPL-2+); no code from it is used — the acknowledgment in
-[README.md](README.md) credits the idea, which is all it shares.
+[choosing-an-approach.md](docs/choosing-an-approach.md) credits the
+idea, which is all it shares.

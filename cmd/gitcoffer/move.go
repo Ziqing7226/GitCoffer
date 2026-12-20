@@ -247,17 +247,17 @@ func keyfileSlotNotes(meta vault.Meta, src, dst string) []string {
 				continue // travels with the vault; resolves the same way at the target
 			}
 			notes = append(notes, fmt.Sprintf(
-				"  [warn] slot %d's key file is recorded as the relative path %s, which pointed outside the vault — the vault directory was its base and just changed; the slot still opens when the key file is recognized by content next to the moved vault, or when it is re-registered via gitcoffer key add",
+				"  [warn] slot %d's key file is recorded as the relative path %s, which pointed outside the vault — the vault directory was its base and just changed; the slot still opens when the key file is recognized by content next to the moved vault, and to drop the stale path you can add a new slot with gitcoffer key add and remove this one",
 				sl.ID, sanitizePath(registered)))
 			continue
 		}
 		if insideSource(src, filepath.Clean(registered)) {
 			if sl.KeyfileID != "" {
 				notes = append(notes, fmt.Sprintf(
-					"  [warn] slot %d's key file lives inside the vault and is recorded at its old path (%s) — the file moved along and content recognition finds it at the new location; re-register it with gitcoffer key add to record the new path",
+					"  [warn] slot %d's key file lives inside the vault and is recorded at its old path (%s) — the file moved along and content recognition finds it at the new location; to drop the stale path, add a new slot with gitcoffer key add and remove this one",
 					sl.ID, sanitizePath(registered)))
 			} else {
-				// A pre-1.1.0 slot records no content hash, so
+				// A slot made before 1.0.2 records no content hash, so
 				// recognition cannot run for it.
 				notes = append(notes, fmt.Sprintf(
 					"  [warn] slot %d's key file lives inside the vault and is recorded at its old path (%s) — the file moved along, but this slot predates content recognition, so it cannot open until a key file sits at the recorded path or the slot is replaced with gitcoffer key add",

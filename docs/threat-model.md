@@ -52,11 +52,12 @@ and, as importantly, what it does not.
   consistent generation. Retaining several manifest generations
   (`generations.kept`, default 2) makes rollback *visible* to
   `gitcoffer fsck` when compared against remembered state, but Coffer does not
-  provide trusted timestamping. On format v2 (1.1.0+) re-filing an older
-  manifest's bytes under a newer generation's name is *rejected* — the
-  generation number is part of the manifest's authentication — so the
-  rollback that survives is plain truncation, which the `prev` chain
-  still surfaces as a diagnostic. For migrated vaults this holds once
+  provide trusted timestamping. On format v2 (new vaults since 1.0.2),
+  re-filing an older manifest's bytes under a newer generation's name
+  is *rejected* — the generation number is part of the manifest's
+  authentication — so the rollback that survives is plain truncation,
+  which the `prev` chain still surfaces as a diagnostic. For migrated
+  vaults this holds once
   the migration completes: a plaintext marker in `vault.meta`
   (`manifest_seal`) then closes the reader's acceptance of v1-sealed
   manifests, so pre-migration manifest copies re-filed under a new
@@ -75,7 +76,7 @@ username; slots added since record only a digest of the file's bytes),
 and `vault.lock` names the writing host while an operation runs (removed
 at its end; a crashed writer's lock persists until the staleness window
 passes). Concealing any of this through padding or cover traffic is
-deliberately out of scope for v1.
+deliberately out of scope.
 
 ## Local filesystem hardening
 

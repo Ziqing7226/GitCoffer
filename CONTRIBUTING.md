@@ -15,9 +15,9 @@ and release checks treat this as a hard requirement.
 - **Now:** the best contributions are issues that find holes, ambiguities,
   or over-engineering in the documentation and implementation, and pull
   requests that fix them.
-- **Implementation work:** code follows docs/development.md. Check that the
-  relevant phase is active before proposing implementation, and open an
-  issue first for anything not already covered by one.
+- **Implementation work:** code follows docs/development.md. Check the
+  1.1.0 work plan there before proposing implementation, and open an
+  issue first for anything the plan does not already cover.
 
 ## Commit style
 
@@ -57,7 +57,7 @@ Consequences:
 
 - [ ] English only (see above).
 - [ ] Tests cover the change, and golden protocol tests pass on Linux,
-      Windows, and macOS (once the code phases are active).
+      Windows, and macOS.
 - [ ] Behavior-affecting change: docs/format-spec.md or docs/architecture.md
       updated in the same PR, with version fields bumped where applicable.
 - [ ] No real names, personal paths, or machine-specific details anywhere.

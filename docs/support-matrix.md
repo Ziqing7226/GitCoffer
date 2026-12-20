@@ -6,8 +6,8 @@ enforces or documents it rather than failing silently.
 
 ## Tested configurations
 
-Every release tag's CI runs the full suite (unit, golden e2e against real
-git, crash injection, corruption matrix) on:
+Every commit pushed to `main` runs the full suite (unit, golden e2e
+against real git, crash injection, corruption matrix) on:
 
 | Axis | Coverage |
 |---|---|
@@ -36,10 +36,13 @@ fresh clone 3.4 s, incremental push 3.5 s — see
 | Non-fast-forward pushes | Enforced server-side: a branch that exists in the vault only moves to a descendant of its current tip unless forced — an unrelated repository cannot silently overwrite it. |
 | Scale boundary | The vault index rewrites wholesale on every push and is capped at 8 MiB (roughly 150–200k stored objects). Beyond that, pushes are refused with an honest message — no silent failure. `gc --repack` reclaims objects of deleted history and so lifts the cap for repositories bloated by deleted branches; repositories with more than the cap of *live* objects still hit it. |
 | Refs other than branches and tags | Any fully-qualified ref (e.g. `refs/notes/*`) round-trips. |
+| Key files (second factor) | A key-file slot records no path, only the file's content hash; the file is found through `COFFER_KEYFILE` or by content next to the vault (at most 1,000 entries per directory, regular files up to 1 MiB). Losing it locks out that slot; slots made before 1.0.2 keep reading their recorded path. |
+| Vault format versions | v1 vaults (made by 1.0.0 and 1.0.1) open unchanged; new vaults are v2; `gitcoffer migrate` upgrades a v1 vault in place, one-way — the 1.0.0 and 1.0.1 binaries refuse a v2 vault. |
 
 ## Recovery scope
 
-The vault plus the passphrase reconstruct every ref and the complete
+The vault plus its credentials — the passphrase, and the key file
+where a slot requires one — reconstruct every ref and the complete
 history of each, on any supported machine, with `git clone`. Two things a
 vault deliberately does not carry: the original repository's HEAD choice
 (clones check out `main`, then `master`, then the alphabetically first

@@ -1,12 +1,13 @@
-# GitCoffer installer for Windows PowerShell: downloads the latest release
-# (or GITCOFFER_VERSION), verifies the archive against the published
-# checksums, and installs the two executables into your bin directory.
-# No administrator rights needed.
+# GitCoffer installer for Windows PowerShell: downloads the latest stable
+# release (or GITCOFFER_VERSION), verifies the archive against the
+# published checksums, and installs the two executables into your bin
+# directory. No administrator rights needed.
 #
 #   irm https://raw.githubusercontent.com/Ziqing7226/GitCoffer/main/scripts/install.ps1 | iex
 #
 # Override the destination with GITCOFFER_BIN and the version with
-# GITCOFFER_VERSION (a tag like v1.0.0-rc.2; default: latest release).
+# GITCOFFER_VERSION (a published tag like v1.0.0; default: latest stable
+# release - pre-releases are never picked automatically).
 
 $ErrorActionPreference = "Stop"
 

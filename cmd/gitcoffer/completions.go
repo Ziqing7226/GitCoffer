@@ -134,8 +134,12 @@ Register-ArgumentCompleter -CommandName gitcoffer -Native -ScriptBlock {
 			'--prune','--repack' | Where-Object { $_ -like "$wordToComplete*" } |
 				ForEach-Object { [System.Management.Automation.CompletionResult]::new($_) }
 		}
-		{$_ -in 'key','rekey'} {
+		'key' {
 			'--keyfile','--kdf' | Where-Object { $_ -like "$wordToComplete*" } |
+				ForEach-Object { [System.Management.Automation.CompletionResult]::new($_) }
+		}
+		'rekey' {
+			'--kdf' | Where-Object { $_ -like "$wordToComplete*" } |
 				ForEach-Object { [System.Management.Automation.CompletionResult]::new($_) }
 		}
 		'migrate' {

@@ -1,12 +1,14 @@
 #!/bin/sh
-# GitCoffer installer: downloads the latest release (or GITCOFFER_VERSION),
-# verifies the archive against the published checksums, and installs the
-# two binaries into your bin directory. No root, no administrator rights.
+# GitCoffer installer: downloads the latest stable release (or
+# GITCOFFER_VERSION), verifies the archive against the published
+# checksums, and installs the two binaries into your bin directory.
+# No root, no administrator rights.
 #
 #   curl -fsSL https://raw.githubusercontent.com/Ziqing7226/GitCoffer/main/scripts/install.sh | sh
 #
 # Override the destination with GITCOFFER_BIN and the version with
-# GITCOFFER_VERSION (a tag like v1.0.0-rc.2; default: latest release).
+# GITCOFFER_VERSION (a published tag like v1.0.0; default: latest
+# stable release — pre-releases are never picked automatically).
 
 set -eu
 

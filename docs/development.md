@@ -19,16 +19,21 @@ code follows in the phases below. Phase scope is fixed; dates are not.
   import objects on fetch, `show-index` for inventory — rather than
   reimplementing pack handling.
 
-## Repository layout (planned)
+## Repository layout
 
 ```text
-cmd/gitcoffer/          lifecycle CLI (init, status, rekey, key, gc, fsck, doctor, export-bundle, version)
+cmd/gitcoffer/          lifecycle CLI (init, status, rekey, key, gc, fsck, doctor, check, move,
+                        migrate, backoff, export-bundle, version, completion, help)
 cmd/git-remote-coffer/  the remote helper
 internal/proto/         git remote-helper protocol (stdio framing, capabilities)
 internal/vault/         on-disk format per docs/format-spec.md
 internal/crypto/        key slots, DEK/KEK envelope, chunked AEAD streams
 internal/packproc/      git plumbing wrappers (index-pack, show-index)
+internal/bundle/        export-bundle and gc --repack (scratch repositories, pack rebuilds)
+internal/e2e/           golden protocol tests driving real git against the built binaries
 docs/                   specifications and guides
+packaging/              store manifests: Homebrew tap, scoop bucket, winget
+scripts/                install.sh and install.ps1
 ```
 
 ## Phases
@@ -41,7 +46,7 @@ Prove the risky unknowns with throwaway code.
       works against a plaintext directory, a push round-trips locally
       (no crypto yet).
 - [x] Passphrase prompt observed through `git credential fill` — terminal
-      prompt and GIT_ASKPASS paths, on Linux (branch `phase-0`).
+      prompt and GIT_ASKPASS paths, on Linux.
 - [x] The same prompt observed inside the VSCode UI, and on Windows and
       macOS — covered with stronger evidence later: the golden e2e suite
       drives the askpass path on all three CI operating systems, and the
@@ -109,7 +114,9 @@ run in CI.
       tests assert object files stay byte-identical.
 - [x] Optional key file as a second factor: the slot derives from
       passphrase + key-file bytes and records the path, so the helper
-      reads it automatically (no per-remote configuration).
+      reads it automatically (no per-remote configuration). That was
+      the 1.0.0 shape; the 1.1.0 work plan below takes the path out of
+      the header.
 - [x] `gitcoffer gc` (orphaned objects, `.tmp` sweep, generation pruning;
       holds the writer lock across scan and sweep; refuses to delete
       anything if any generation fails to decrypt) and `gitcoffer fsck`
@@ -121,8 +128,8 @@ run in CI.
 - [x] Release binaries: a tag-driven release workflow builds six targets
       (linux/amd64+arm64, windows/amd64+arm64, darwin/amd64+arm64) with
       checksums and publishes the GitHub release; scoop, winget, and
-      Homebrew manifests are prepared under `packaging/` for submission
-      with the stable 1.0.0.
+      Homebrew manifests are prepared under `packaging/` and submitted
+      with the stable 1.0.0 (all three stores are live).
 - [x] User guide pages — [user-guide.md](user-guide.md): install,
       quickstart, keys and recovery, maintenance, troubleshooting; the
       README carries the quick start and a CLI reference.
@@ -222,36 +229,40 @@ then cut 1.0.0.
 
 **The gate:**
 
-- [ ] v1.0.0-rc.2 published.
+- [x] v1.0.0-rc.2 published — as were rc.3 through rc.7 (the
+      releases page now lists rc.6 and rc.7 of them).
 - [x] Dual-platform robustness pass: the full functional checklist ran
       twice independently on real Windows hardware (and on Linux), all
       functional areas green; the field report's findings are fixed or
       verified in the current build.
-- [x] Stable 1.0.0 — tagged at the exact commit rc.7 tested, after the
-      dual-platform device gate closed (Windows full battery green two
-      rounds per rc; Linux official-binary triple-disk matrix green).
+- [x] Stable 1.0.0 — rc.7's code unchanged (the tag adds one
+      documentation-only commit), after the dual-platform device gate
+      closed (Windows full battery green two rounds per rc; Linux
+      official-binary triple-disk matrix green).
 - [x] Store submissions with real hashes — the Homebrew tap and the
       scoop bucket went live with 1.0.0; winget merged on 2026-12-17
       (microsoft/winget-pkgs#450948).
 
-Deliberately deferred PAST 1.0.0 — recorded so the deferral is a
-decision, not an omission:
+Deliberately deferred past 1.0.0 — recorded so the deferral is a
+decision, not an omission. All three were taken up by the 1.1.0 work
+plan below and are implemented on `main`:
 
 - **gc repacking.** Every push writes one object file holding only the
   new objects, and the manifest carries the full inventory forward —
-  manifest size and clone time grow with push count. Repacking would
-  consolidate object files behind the same crash-safe ordering. It is
+  manifest size and clone time grow with push count. Repacking
+  consolidates object files behind the same crash-safe ordering. It is
   a data-path optimization and is safer with real-world data
-  accumulated.
+  accumulated. — Implemented as `gc --repack`.
 - **Binding the manifest generation into the AAD (format v2).** A
   medium-holder who kept an old manifest file can re-file it under a
-  higher generation (rollback); today fsck's chain check exposes this,
-  but authentication itself would reject it if the generation were part
-  of the AAD. That is a format change and v1 is frozen.
+  higher generation (rollback); fsck's chain check exposes this, but
+  authentication itself rejects it once the generation is part of the
+  AAD. That is a format change, so v1 stays as it is. — Implemented as
+  format v2 with the explicit `migrate`.
 - **Migratable key-file paths.** A key-file slot records the key file's
-  exact path; a future design may recognize the file by content (or a
-  relative convention) instead, so a vault survives moves between
-  machines and drive letters.
+  exact path; recognizing the file by content instead lets a vault
+  survive moves between machines and drive letters. — Implemented as
+  content recognition, and the path itself is gone from new slots.
 
 ## The 1.1.0 work plan (named by the maintainer, 2026-10-12)
 
@@ -267,8 +278,8 @@ explicitly migrated, and nothing changes without the user acting. The
 work awaits the release gate (a candidate tag, dual-OS device testing)
 before 1.1.0.
 
-**Compatibility rule: upgrading to 1.1.0 must not change existing
-vaults.** The check command is read-only; move relocates a vault
+**Compatibility rule: upgrading to a 1.1.0 candidate (1.0.2 and
+later) must not change existing vaults.** The check command is read-only; move relocates a vault
 without touching its contents; key-file and repack changes
 apply only when the user acts on a vault; format v2 exists only for
 new vaults or an explicit, per-vault migration — and a 1.0.0 binary
@@ -348,9 +359,10 @@ damaging anything.
   HKDF + XChaCha20-Poly1305 wrapping the existing DEK, the `age`
   pattern) — `gitcoffer keygen`, the public key travels over any
   channel, `key add --pubkey` grants access; per-writer identity
-  wrapping rides the same redesign. Not 1.1.0 scope: decide when
-  drafting the v2 envelope, so AAD binding, writer identity, and
-  public-key slots land as one coherent specification. (2026-10-14)
+  wrapping rides the same redesign. Not 1.1.0 scope: to be added to
+  v2 through its ignore rules (spec §9) when collaboration demands it —
+  AAD binding has landed; writer identity and public-key slots have
+  not. (2026-10-14)
 - **Brute-force resistance options, honestly scoped.** Guessing a
   vault's passphrase is an OFFLINE attack: the attacker with the medium
   runs their own tools against the sealed key slot, so no rate limiter
@@ -366,7 +378,7 @@ damaging anything.
   vault with the current passphrase, as the maintainer specified. No
   lockout or self-destruct mechanisms: availability is not traded for
   security theater.
-- **Upstream auto-attach on the coffer remote** (candidate, from a
+- **Upstream auto-attach on the coffer remote** (from a
   real-world v1.0.0 report: after re-pointing `origin` from GitHub to a
   vault, `git pull` silently did nothing and VSCode showed "Publish
   Branch" — no upstream tracking after the switch). After a fetch or
@@ -374,13 +386,16 @@ damaging anything.
   the coffer remote has a branch of the same name, the helper attaches
   it directly (`main` → `origin/main`) and prints what it did plus the
   undo (`git branch --unset-upstream`). Guards, each with a reason:
-  current branch only — never under `--all` or `--mirror`, where
-  "same name exists" carries no intent; no existing upstream anywhere —
+  current branch only, and the push batch must have been exactly that
+  branch — git does not tell the helper whether a push was
+  `--all`/`--mirror`, so a single-branch `--all` push is indistinguishable
+  from a plain one and is attached too, with the undo printed; a
+  multi-branch batch never fires; no existing upstream anywhere —
   never steal tracking from another remote, which would silently
   repoint a later plain `git pull` in the documented GitHub-plus-vault
   dual-remote flow; exact name match; non-bare callers only; skip on
   dry runs. When a guard fails, print the hint line without acting.
-  (2026-10-14)
+  (Planned 2026-10-14; implemented with the rest of the plan.)
 
 Deliberately declined: per-run CI performance budgets as failures
 (flaky), a formal ADR directory (decisions live in the spec and
@@ -406,8 +421,8 @@ already makes VSCode's Sync button work natively; 2026-10-12).
 - **Git version matrix**: the validation floor (git 2.30, the first release
   with the helper `object-format` capability) and current git, across all
   supported operating systems. The exact versions exercised per release are
-  the ones in the CI runs for that release tag — public, never asserted by
-  hand.
+  the ones in the CI run of the commit each tag points to — public,
+  never asserted by hand.
 
 ## Versioning
 
@@ -422,7 +437,8 @@ it is 1.1.0; its minor-direction goals are the work plan above.
 - All artifacts in English — see CONTRIBUTING.md; reviews treat it as a
   hard requirement.
 - Conventional Commits (`docs:`, `feat:`, `fix:`, `test:`, `refactor:`).
-- `gofmt` / `golangci-lint` clean; no generated files committed.
+- `gofmt` and `go vet` clean — both fail CI; no generated files
+  committed.
 - Specification changes go through a PR that bumps the relevant version
   field. The format specification is normative: code is reviewed against the
   spec, not against another implementation's behavior.

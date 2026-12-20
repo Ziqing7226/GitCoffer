@@ -30,7 +30,7 @@ everything on the disks you chose.
   the wrapped, encrypted key material), and — for key-file slots — a
   SHA-256 digest of the key file's bytes, used to find the file when
   the vault opens. (Key-file slots added by versions before 1.0.2
-  also hold the path the key file had back then.) Three more facts
+  also hold the path the key file had back then.) Two more facts
   live in it: whether the vault's interactive retry delay is switched
   on and which manifest sealing scheme the vault accepts (v1 or v2).
   It never contains your passphrase, the key file's content,
@@ -59,7 +59,8 @@ everything on the disks you chose.
 
 While a push or a repack runs, plaintext pack data and a scratch
 repository are kept in the operating system's temporary directory
-(names starting with `coffer-pack-` or `coffer-repo-`) and deleted
+(names starting with `coffer-pack-`, `coffer-repo-`, or
+`coffer-repack-`) and deleted
 when the operation finishes. If an operation is killed mid-flight,
 leftovers stay in the temp directory like any other temp file, until
 the system's own cleanup removes them.
@@ -97,8 +98,8 @@ the key file lives nor under which user name. To open the vault, the
 tool finds the file by that digest: at the path you name in the
 `COFFER_KEYFILE` environment variable, if you set it, and otherwise
 among the regular files in the vault's own directory and in its parent
-directory — a shallow, bounded look, at most 1,000 entries and 1 MiB
-per file. It never searches anywhere else. Slots added by versions
+directory — a shallow, bounded look, at most 1,000 entries per
+directory and 1 MiB per file. It never searches anywhere else. Slots added by versions
 before 1.0.2 also store the path the key file had when the slot was
 created, and those slots keep reading that path first. Losing the key
 file makes the slot unopenable.

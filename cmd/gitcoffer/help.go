@@ -43,7 +43,8 @@ time, key-slot count, manifest generations on disk — without a
 passphrase. Then prompts for the passphrase and lists the refs (branches
 and tags) and object packs the vault holds. Prints a warning when the
 newest manifest generation is unreadable or the manifest chain is
-broken; both are reasons to run fsck.`,
+broken; both are reasons to run fsck. On a v1 vault it prints the
+one-line hint to run migrate.`,
 	},
 	{
 		name:    "rekey",
@@ -118,9 +119,9 @@ recovery is still easy.`,
 version, whether git-remote-coffer is discoverable on PATH — and the
 vault: vault.meta shape, where each key file comes from (found by
 content next to the vault, named by COFFER_KEYFILE, or missing),
-filesystem traits (for
-example the FAT-family 4 GiB single-file cap), leftover locks and temp
-files. Failures exit non-zero; warnings do not.`,
+filesystem traits (for example the FAT-family 4 GiB single-file cap),
+leftover locks and temp files. Failures exit non-zero; warnings do
+not. On a v1 vault it prints the one-line hint to run migrate.`,
 	},
 	{
 		name:    "check",
@@ -170,9 +171,9 @@ of warned about.
 fsck must pass first; damaged vaults get repaired, not migrated. An
 interrupted migration is finished by running the command again.
 
-This is a one-way door: binaries older than 1.1.0 — including 1.0.0 —
-refuse a v2 vault. On a drive you hand to another machine, migrate only
-when that machine runs 1.1.0 or newer. The command asks for
+This is a one-way door: the 1.0.0 and 1.0.1 binaries refuse a v2
+vault. On a drive you hand to another machine, migrate only when that
+machine runs GitCoffer 1.0.2 or newer. The command asks for
 confirmation; a non-interactive run needs -yes after reading the
 warning. New vaults are created on v2 directly, so this command is only
 for vaults made by older versions.`,
@@ -312,6 +313,8 @@ EXIT CODES
 1    the command ran and failed (wrong passphrase, damaged vault,
      refused operation)
 2    usage error: unknown command, wrong argument count, bad flag
+100   check only: the path holds no vault, or is unreachable (a drive
+     can be unplugged)
 
 Running gitcoffer with no arguments prints the command list on stdout
 and exits 0 — a request for help, not an error. -h, --help, and help

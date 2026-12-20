@@ -84,7 +84,7 @@ func doctorCmd(args []string) error {
 	default:
 		d.ok("vault.meta valid: format v%d, id %s, %d key slot(s)", meta.FormatVersion, meta.ID, len(meta.Slots))
 		if meta.FormatVersion < crypto.CurrentFormatVersion {
-			d.hint("this vault is on format v1 — `gitcoffer migrate` upgrades it to v2, in place (one-way: binaries older than 1.1.0 then refuse this vault)")
+			d.hint("this vault is on format v1 — `gitcoffer migrate` upgrades it to v2, in place (one-way: the 1.0.0 and 1.0.1 binaries then refuse this vault)")
 		}
 		for _, sl := range meta.Slots {
 			if sl.Input != "passphrase+keyfile" {

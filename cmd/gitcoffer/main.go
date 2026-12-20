@@ -224,6 +224,11 @@ func main() {
 func versionCmd(args []string) error {
 	fs := flag.NewFlagSet("version", flag.ContinueOnError)
 	asJSON := fs.Bool("json", false, "print the version as a JSON object")
+	fs.Usage = func() {
+		fmt.Fprintln(os.Stderr, "usage: gitcoffer version [--json]")
+		fmt.Fprintln(os.Stderr, usageHint("version"))
+		fs.PrintDefaults()
+	}
 	if err := parseFlags(fs, args); err != nil {
 		return err
 	}
@@ -351,7 +356,7 @@ func statusCmd(args []string) error {
 	fmt.Printf("vault: %s\n  format: v%d\n  id: %s\n  created: %s\n  key slots: %d\n",
 		dir, meta.FormatVersion, meta.ID, meta.Created.Format("2006-01-02 15:04:05 MST"), len(meta.Slots))
 	if meta.FormatVersion < crypto.CurrentFormatVersion {
-		fmt.Println("  [hint] this vault is on format v1 — `gitcoffer migrate` upgrades it to v2, in place (one-way: binaries older than 1.1.0 then refuse this vault)")
+		fmt.Println("  [hint] this vault is on format v1 — `gitcoffer migrate` upgrades it to v2, in place (one-way: the 1.0.0 and 1.0.1 binaries then refuse this vault)")
 	}
 	fmt.Printf("  manifest generations on disk: %s\n", generationList(vault.GenerationNums(dir)))
 

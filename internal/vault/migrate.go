@@ -46,8 +46,8 @@ var ErrAlreadyV2 = errors.New("vault is already on format v2")
 
 // Migrate converts the v1 vault at dir to format v2 in place, or
 // finishes a previously interrupted migration. The caller is expected to
-// have warned about the one-way door (binaries older than 1.1.0 refuse a
-// v2 vault); the migration itself refuses damaged input.
+// have warned about the one-way door (the 1.0.0 and 1.0.1 binaries refuse
+// a v2 vault); the migration itself refuses damaged input.
 func Migrate(dir, passphrase string) error {
 	s, err := Open(dir, passphrase)
 	if err != nil {

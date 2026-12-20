@@ -30,14 +30,17 @@ Manage vaults with the gitcoffer command — `gitcoffer help` explains every one
 ```
 
 Running `gitcoffer` with no arguments prints its command list and exits
-0, like `-h`; only a mistyped command or flag is an error (exit 2).
+0, like `-h`; only a mistyped command or flag is an error (exit 2). The
+output above is what a 1.0.2 build prints; the 1.0.0 and 1.0.1 releases
+print only the version line and treat a bare run as an error.
 
 On Windows, the PowerShell installer
 (`scripts/install.ps1`) does the same through `Invoke-WebRequest`.
 
 **Or install with the script** (Linux/macOS): downloads the latest
-release, verifies the checksum, installs into `~/.local/bin` — see the
-script header for options:
+stable release, verifies the checksum, and installs into `~/.local/bin`.
+A pre-release is never picked on its own — set `GITCOFFER_VERSION` to a
+tag to get one; the script header lists the options:
 
 ```console
 $ curl -fsSL https://raw.githubusercontent.com/Ziqing7226/GitCoffer/main/scripts/install.sh | sh
@@ -73,6 +76,10 @@ a tag for you:
 $ go install github.com/Ziqing7226/GitCoffer/cmd/gitcoffer@v1.0.2
 $ go install github.com/Ziqing7226/GitCoffer/cmd/git-remote-coffer@v1.0.2
 ```
+
+
+Substitute the tag of the release you want — `latest` resolves to the
+newest stable release; the examples use the 1.0.2 candidate.
 
 or download the source an archive's version line links and build it in
 place (Go fetches the dependency modules on the first build):
@@ -118,6 +125,7 @@ $ gitcoffer init /mnt/usb/myproject.coffer
 Enter passphrase for the new vault: ********
 Repeat passphrase: ********
 Vault created: /mnt/usb/myproject.coffer
+  id: 3f2a9c0b7e5d41f8a2b6c0d9e4f7135b  format: v2  key slots: 1
 
 $ cd myproject
 $ git remote add origin coffer::/mnt/usb/myproject.coffer
@@ -240,7 +248,7 @@ pushed objects straight from your repository, encrypts them
 (Argon2id key derivation, XChaCha20-Poly1305 AEAD), and stores them in the
 vault directory; on fetch it does the reverse. Git never notices the
 difference, which is why every git client — including VSCode — works
-unchanged. The on-disk format is specified and frozen in
+unchanged. The on-disk format is specified in
 [format-spec.md](format-spec.md).
 
 ## The coffer CLI
@@ -249,16 +257,16 @@ unchanged. The on-disk format is specified and frozen in
 |---|---|
 | `gitcoffer init <dir>` | create a new vault (prompts for a new passphrase) |
 | `gitcoffer status <dir>` | inspect a vault: format, key slots (passphrase / key-file entries), refs, packs |
-| `gitcoffer rekey <dir>` | change the passphrase of the slot it opens |
-| `gitcoffer key add [-keyfile <path>] <dir>` | add a passphrase slot, optionally requiring a key file as a second factor (the flag goes before the directory) |
+| `gitcoffer rekey [-kdf m=…,t=…,p=…] <dir>` | change the passphrase of the slot it opens; `-kdf` sets the new slot's Argon2id cost |
+| `gitcoffer key add [-keyfile <path>] [-kdf m=…,t=…,p=…] <dir>` | add a passphrase slot, optionally requiring a key file as a second factor — found by content or `COFFER_KEYFILE`, never a stored path (the flags go before the directory) |
 | `gitcoffer key remove <dir> <id>` | remove a key slot (never the last one) |
 | `gitcoffer key list <dir>` | list key slots (no passphrase needed) |
-| `gitcoffer gc [--prune] <dir>` | report orphaned objects, temp files, old generations — `--prune` actually removes them |
+| `gitcoffer gc [--prune] [--repack] <dir>` | report orphaned objects, temp files, old generations — `--prune` removes them; `--repack` rebuilds the object files from the current refs so deleted history leaves the disk |
 | `gitcoffer fsck <dir>` | verify every structure of the vault |
 | `gitcoffer doctor <dir>` | check the environment and the vault, and report |
 | `gitcoffer check <dir>` | probe a vault from a script (exit 0 opens, 1 does not open, 100 not a vault) |
 | `gitcoffer move <dir> <new-path>` | relocate a vault directory (same-disk moves are atomic; copies are verified before success) |
-| `gitcoffer migrate <dir>` | convert a v1 vault to format v2 in place (one-way: binaries older than 1.1.0 then refuse it) |
+| `gitcoffer migrate [-yes] <dir>` | convert a v1 vault to format v2 in place (one-way: the 1.0.0 and 1.0.1 binaries then refuse it) |
 | `gitcoffer backoff <on/off> <dir>` | toggle the interactive wrong-passphrase delay (gitcoffer's own prompts; needs the passphrase) |
 | `gitcoffer export-bundle <dir> <file>` | export the vault as a plain git bundle |
 | `gitcoffer version [--json]` | print the build version, the Go toolchain, and the source location (optionally as JSON) |
@@ -310,7 +318,7 @@ Coffer finds the file by that hash, looking in a fixed order:
    its content matches;
 2. in the folder holding the vault;
 3. in the vault folder itself (a shallow, bounded search — at most
-   1,000 entries, regular files up to 1 MiB).
+   1,000 entries per directory, regular files up to 1 MiB).
 
 That allows two setups:
 
@@ -459,10 +467,12 @@ Scheduling notes, so the check actually reaches you:
   only its summary line.
 
 Windows: Task Scheduler records the exit code as the task's Last Run
-Result (0 = the vault opened):
+Result (0 = the vault opened). PowerShell's `-Command` reports only 0
+or 1 for any other native exit code, so the recipe ends with
+`exit $LASTEXITCODE` to pass gitcoffer's own code through:
 
 ```bat
-schtasks /create /tn "Coffer check" /sc daily /st 03:30 /tr "powershell -NoProfile -Command ""Get-Content $env:USERPROFILE\.coffer-pass | gitcoffer check D:\backups\myproject.coffer"""
+schtasks /create /tn "Coffer check" /sc daily /st 03:30 /tr "powershell -NoProfile -Command ""Get-Content $env:USERPROFILE\.coffer-pass | gitcoffer check D:\backups\myproject.coffer; exit $LASTEXITCODE"""
 ```
 
 Two encoding caveats for the Windows recipe. First, `Out-File
@@ -530,10 +540,10 @@ and the manifest generations are rewritten — object data is untouched,
 disk usage does not double, clones keep their URLs. An interrupted
 migration is finished by running the command again.
 
-The upgrade is one-way: binaries older than 1.1.0 — including 1.0.0 —
-refuse a v2 vault with an explicit version error. On a drive you hand to
-another machine, migrate only when that machine runs GitCoffer 1.1.0 or
-newer. `status` and `doctor` print a hint on v1 vaults.
+The upgrade is one-way: the 1.0.0 and 1.0.1 binaries refuse a v2 vault
+with an explicit version error. On a drive you hand to another machine,
+migrate only when that machine runs GitCoffer 1.0.2 or newer. `status`
+and `doctor` print a hint on v1 vaults.
 
 ## Troubleshooting
 
@@ -549,7 +559,7 @@ newer. `status` and `doctor` print a hint on v1 vaults.
 | LFS repository: push fails with `batch request: missing protocol` | Expected: git-lfs does not support `coffer::` remotes. The vault stores only the LFS pointer files (the push prints a warning). Remove the lfs pre-push hook if you want the pointers in the vault, and back the LFS objects up separately. |
 | Push refused: newest manifest generation unreadable | The newest vault index is damaged; an older state is being served. Run `gitcoffer fsck`, then simply push again — the damaged generation is quarantined automatically. Re-push from the original repository anything that reported ok just before the failure (gc --prune would otherwise reclaim it). |
 | Push refused: the vault inventory has grown beyond the manifest limit | The vault index is capped at 8 MiB (roughly 150–200k stored objects) and rewrites wholesale on every push; very large repositories hit this ceiling. The vault is intact — see the support matrix's scale boundary. |
-| Push refused: non-fast-forward | The vault's branch would be overwritten by unrelated or rewritten history. Fetch and merge first; `--force` overwrites deliberately — the overwritten commits become unrecoverable after `gitcoffer gc --prune`. |
+| Push refused: non-fast-forward | The vault's branch would be overwritten by unrelated or rewritten history. Fetch and merge first; `--force` overwrites deliberately — the overwritten commits stay on the medium, encrypted, until `gitcoffer gc --repack` removes them. |
 | `git pull` does nothing after `origin` was switched to the vault; VSCode shows "Publish Branch" | The branch still tracks the old remote — standard git behavior, not a helper fault. The helper attaches the branch by itself after a push, or after a fetch that transfers something (it prints what it did). When nothing was transferred, attach once by hand: `git branch --set-upstream-to=origin/<branch> <branch>`. If the local branch name differs from the vault's, `git checkout -B <vault-branch> origin/<vault-branch>` instead. |
 | `another coffer operation is writing` | A concurrent writer holds the vault lock. On Windows, a crashed holder's lock is stolen as soon as its pid is detected dead; on any platform, if you are certain none is running you can delete `<vault>/vault.lock` directly. |
 | Clone of a non-`main` repository checks out an empty tree | Fixed long before 1.0.0: the alphabetically first branch is advertised as HEAD. If you still see this, update both binaries to the current release. |
@@ -560,5 +570,6 @@ The threat model, in full, is [threat-model.md](threat-model.md). In
 short: the medium at rest reveals only file count, approximate sizes, and
 timestamps — never content, file names, or ref names. Coffer does not
 protect a host that is compromised *while* the vault is open, and it
-provides no deniability. The format is frozen and pinned by published
+provides no deniability. The vault format is public, never changes
+under an existing vault, and is pinned by published
 [test vectors](test-vectors.json).

@@ -20,7 +20,8 @@ import (
 // FormatVersion is the v1 on-disk format: vaults written by 1.0.0.
 const FormatVersion = 1
 
-// FormatVersionV2 is the v2 format, written by 1.1.0+ for new vaults and
+// FormatVersionV2 is the v2 format, written by the 1.1.0 candidates (1.0.2
+// and later) for new vaults and
 // by `gitcoffer migrate`. The structures and the slot crypto are
 // unchanged from v1 — the one difference is the manifest AAD, which in
 // v2 additionally binds the manifest's generation number, so an older

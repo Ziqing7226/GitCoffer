@@ -114,8 +114,8 @@
   the folder holding the vault and the vault directory itself. A file
   whose content changed at the recorded path is refused with a precise
   error instead of a generic authentication failure. `rekey` refreshes
-  the recorded hash; `doctor` reports a recognized key file and suggests
-  re-registering it; `move`'s key-file notes now mention recognition.
+  the recorded hash; `doctor` reports a recognized key file; `move`'s
+  key-file notes mention recognition.
   The threat model states the honest trade: the hash is plaintext in
   vault.meta, letting an attacker verify key-file candidates without
   the Argon2id cost — random key files (what Coffer creates) are
@@ -156,7 +156,8 @@
   older binaries ignore). Documented as anti-casual, not
   anti-attacker; no lockout, no self-destruct. `key list` shows the
   state.
-- Privacy policy: PRIVACY.md now covers what 1.1.0 adds — the tracking
+- Privacy policy: PRIVACY.md now covers what the 1.1.0 candidates add —
+  the tracking
   setting the helper writes into the working repository, the key-file
   content search next to the vault, the three new header fields, and
   the copy `gitcoffer move` writes across disks.
@@ -198,6 +199,33 @@
   and PRIVACY.md state the new shape; a key file kept next to the
   vault sits on the same medium as the ciphertext, which the guide and
   the threat model now say plainly.
+- Docs brought in line with the repository: the one-way door of format
+  v2 names the binaries it concerns (1.0.0 and 1.0.1) where help, the
+  status and doctor hints, the migrate prompt, and the guides said
+  "older than 1.1.0"; SECURITY.md's supported-versions section
+  describes release candidates as they are versioned now and says that
+  new vaults use format v2; development.md, AGENTS.md, the guide's CLI
+  table, and the support matrix reflect the current command surface,
+  repository layout, and release facts. CI gains a gofmt step, so the
+  gofmt-clean convention is enforced rather than assumed.
+- Documentation and help consistency round (agent-audited): the
+  non-fast-forward row no longer claims `gc --prune` erases overwritten
+  commits (only `--repack` does); the Task Scheduler recipe ends with
+  `exit $LASTEXITCODE`, because PowerShell's `-Command` otherwise
+  reports only 0 or 1 and the 100 state never reaches Last Run Result;
+  the help EXIT CODES list gains check's 100; `version`'s usage error
+  gains the hint every other command prints; the PowerShell completion
+  no longer offers `--keyfile` for `rekey`; the format spec documents
+  the `backoff` header field, names every meta rewriter, and fixes the
+  identifier sentence (slot ids are integers); guard tests now pin the
+  documented flags and the documented `gitcoffer version` output
+  against a release-stamped build; the key-file search bound reads
+  "per directory"; PRIVACY.md lists all three temp prefixes and says
+  "two" facts where it listed two; the gcrypt acknowledgment link
+  points at the document that carries it; choosing-an-approach no
+  longer overstates "no plaintext copy is ever written"; the README's
+  tested section names what CI runs per leg and no longer implies all
+  candidate archives are still downloadable.
 
 ## 1.0.1 (2026-12-20)
 
@@ -265,15 +293,15 @@
   `completion`; the user guide documents the key-file registered-path
   model (exact path required, copies do not unlock, moving the vault or
   key file to another machine locks the slot); AGENTS states the tap
-  and bucket are live with winget in review; a stale troubleshooting
-  row reworded.
+  and bucket are live (winget was still in review at that point; it
+  merged on 2026-12-17); a stale troubleshooting row reworded.
 - Documentation: the weakest-link scenario merged into "Choosing an
   approach"; "How Coffer is tested" now states plainly that the review
   rounds are agent-run (not a paid third-party audit) and that macOS
   coverage is CI plus specialist review with no hand-testing on Apple
   hardware; the install sections name the live Homebrew tap and scoop
-  bucket (winget in review); .gitignore gains coverage and log
-  artifacts.
+  bucket (winget was still in review then); .gitignore gains coverage
+  and log artifacts.
 
 ## 1.0.0 (2026-10-12)
 

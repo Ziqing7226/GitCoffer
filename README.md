@@ -32,7 +32,7 @@ comes back from the vault.
 
 The stable release is **1.0.0**, tested across three operating
 systems and real drives ([how Coffer is tested](#how-coffer-is-tested)).
-The vault format is public and fixed, pinned by
+The vault format is public and pinned byte for byte by
 [test vectors](docs/test-vectors.json).
 
 > [!IMPORTANT]
@@ -91,6 +91,12 @@ With winget (Windows):
 winget install Ziqing7226.GitCoffer
 ```
 
+Package managers follow the latest **stable** release — 1.0.0 today.
+What this page describes beyond it (`check`, `move`, `migrate`,
+`backoff`, `gc --repack`, key-file slots without a path) ships in
+the **1.0.2 pre-release** — on the releases page once it is tagged —
+and reaches the package managers with the 1.1.0 stable release.
+
 Or download a release — Linux, Windows, macOS, amd64 or arm64 — from
 the [releases page](https://github.com/Ziqing7226/GitCoffer/releases),
 unpack, and put both binaries on `PATH` (no administrator rights
@@ -102,8 +108,10 @@ gitcoffer v1.0.2
 built with go1.27.5 — source: https://github.com/Ziqing7226/GitCoffer/tree/v1.0.2 (download it there to build gitcoffer yourself)
 ```
 
-The second line is there for anyone who would rather build from
-source: it names the Go toolchain and links the exact source.
+The output above is what a 1.0.2 build prints; the 1.0.0 release
+prints only the first line. That second line is there for anyone who
+would rather build from source: it names the Go toolchain and links
+the exact source.
 
 The install script, the PowerShell installer, building from source,
 shell completion, and the macOS notes (Dock-launched apps, Gatekeeper)
@@ -116,6 +124,7 @@ $ gitcoffer init /mnt/usb/myproject.coffer
 Enter passphrase for the new vault: ********
 Repeat passphrase: ********
 Vault created: /mnt/usb/myproject.coffer
+  id: 3f2a9c0b7e5d41f8a2b6c0d9e4f7135b  format: v2  key slots: 1
 
 $ git remote add origin coffer::/mnt/usb/myproject.coffer
 $ git push -u origin main
@@ -244,14 +253,14 @@ On the drive: one new folder. Nothing else changed.
 |---|---|
 | `gitcoffer init <dir>` | create a new vault |
 | `gitcoffer status <dir>` | inspect a vault (prompts for the passphrase to show refs and packs) |
-| `gitcoffer rekey <dir>` | change the passphrase (data is never re-encrypted) |
-| `gitcoffer key add / remove / list` | manage key slots; optional key-file second factor |
+| `gitcoffer rekey [-kdf m=…,t=…,p=…] <dir>` | change the passphrase (data is never re-encrypted); `-kdf` sets the new slot's Argon2id cost |
+| `gitcoffer key add [-keyfile <path>] [-kdf …] / remove / list` | manage key slots; optional key-file second factor, found by content or `COFFER_KEYFILE` — never a stored path |
 | `gitcoffer gc [--prune] <dir>` | report reclaimable space, or reclaim it with `--prune`; `--repack` also rebuilds the packs so deleted history physically leaves the disk |
 | `gitcoffer fsck <dir>` | verify every structure of the vault |
 | `gitcoffer doctor <dir>` | check the environment and the vault |
 | `gitcoffer check <dir>` | probe a vault from a script — exit 0 opens, 1 vault that does not open, 100 not a vault |
 | `gitcoffer move <dir> <new-path>` | relocate a vault directory to another disk or folder |
-| `gitcoffer migrate <dir>` | convert a v1 vault to format v2 in place (one-way: older binaries then refuse it) |
+| `gitcoffer migrate [-yes] <dir>` | convert a v1 vault to format v2 in place (one-way: the 1.0.0 and 1.0.1 binaries then refuse it) |
 | `gitcoffer backoff <on/off> <dir>` | toggle the interactive wrong-passphrase delay (gitcoffer's own prompts; needs the passphrase) |
 | `gitcoffer export-bundle <dir> <file>` | export the vault as a plain git bundle — the exit path |
 | `gitcoffer version [--json]` | print the build version, the Go toolchain, and the source location (optionally as JSON) |
@@ -340,11 +349,12 @@ When each fits, and Coffer's honest limits, are set out in
 ## How Coffer is tested
 
 Claims are cheap. Everything below can be checked from this
-repository's CI logs and release archives — including what was *not*
-tested by hand.
+repository's CI logs and the published release archives — including
+what was *not* tested by hand.
 
-- **Every change runs the full test suite** on Linux, Windows, and
-  macOS. The tests push and clone with real git, kill the helper
+- **Every change runs the default test suite** on Linux, Windows, and
+  macOS; the race detector and the vulnerability scan run on the
+  Linux leg. The tests push and clone with real git, kill the helper
   mid-push and require the vault to recover, and corrupt vault files
   on purpose to prove the failure is loud — never silent.
 - **Seven release candidates were tested on real drives.** From rc.4

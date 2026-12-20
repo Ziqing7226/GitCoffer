@@ -24,10 +24,13 @@ different needs:
 - **An encrypted remote helper** — the whole remote is ciphertext;
   `git push` stays a single step, on every platform, with no drivers or
   daemons. For the offsite copy, this turns the backup job itself into
-  `git push` — no plaintext copy is ever written. Two honest
+  `git push` — no plaintext copy is kept (a plaintext pack exists
+  briefly in the OS temp directory while a push runs, then is deleted).
+  Two honest
   boundaries: a vault stores git data (commits, branches, tags), not a
   forge's issues, wikis, or CI records — keep the platform's own dump
-  for those.
+  for those; and content that lives outside the git object store (Git
+  LFS objects, a submodule's own repository) is not in the vault.
 
 Coffer lives in the fourth shape. Its design follows the path that
 [git-remote-gcrypt](https://github.com/spwhitton/git-remote-gcrypt)

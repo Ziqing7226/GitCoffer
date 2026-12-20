@@ -9,21 +9,22 @@ that lets unmodified git push to and clone from a passphrase-protected vault
 directory on a secondary or removable disk. Linux, Windows, and macOS are
 first-class; VSCode works because git works.
 
-**Current state: v1.0.0 released** — vault format v1 (frozen, pinned by
-docs/test-vectors.json), the `git-remote-coffer` helper (progress
-milestones, writer lock, `--atomic`/`--force-with-lease`, server-side
-non-fast-forward protection, credential approval, upstream auto-attach
-after fetch/push, HEAD fallback for
-non-main repositories), the `gitcoffer` CLI (init, status, key
-add/remove/list, rekey, gc report-only with --prune, fsck, doctor,
-export-bundle, version --json, completion, self-describing `help`,
-three-state `check` for scripts, vault `move`, in-place v1→v2 `migrate`,
-interactive `backoff` toggle, per-slot `-kdf` costs),
-CI on Linux, Windows, and
-macOS plus a git 2.30 floor leg, three independent security review
-rounds complete, release workflow (six platforms) and packaging
-manifests under `packaging/`, and the user guide. The Homebrew tap, the scoop bucket, and the winget
-package are all live. docs/development.md tracks the release gate.
+**Current state: v1.0.0 is the stable release** (live in the Homebrew
+tap, the scoop bucket, and winget); v1.0.1 is a pre-release of the same
+code rebuilt with Go 1.27.5. `main` carries the unreleased 1.1.0 work —
+its next tag is the candidate 1.0.2: vault format v2 for new vaults (v1
+frozen; both pinned by docs/test-vectors.json), the `git-remote-coffer`
+helper (progress milestones, writer lock, `--atomic`/`--force-with-lease`,
+server-side non-fast-forward protection, credential approval, upstream
+auto-attach after fetch/push, HEAD fallback for non-main repositories),
+the `gitcoffer` CLI (init, status, key add/remove/list with path-less
+key-file slots, rekey, gc with --prune and --repack, fsck, doctor,
+check, move, migrate, backoff, export-bundle, version --json,
+completion, self-describing `help`, per-slot `-kdf` costs), CI on
+Linux, Windows, and macOS plus a git 2.30 floor leg, independent
+agent-run security review rounds complete, a release workflow (six
+platforms) and packaging manifests under `packaging/`, and the user
+guide. docs/development.md tracks the work plan and the release gate.
 
 ## Iron Rule — English only
 
@@ -56,7 +57,7 @@ package are all live. docs/development.md tracks the release gate.
   non-zero exit to a human reviewer, so keep that behavior in the two
   entry points (the e2e suite pins it).
 - Do not renumber or move docs/ files; link by relative path.
-- Build and test: `go build ./...`, `go vet ./...`, `go test ./...`. The
-  e2e package drives real git and builds the binaries itself; git must be
-  on PATH. Fault injection uses the COFFER_CRASH environment variable
-  (internal/vault crash points).
+- Build and test: `gofmt -l ./cmd ./internal` empty, `go build ./...`,
+  `go vet ./...`, `go test ./...`. The e2e package drives real git and
+  builds the binaries itself; git must be on PATH. Fault injection uses
+  the COFFER_CRASH environment variable (internal/vault crash points).
