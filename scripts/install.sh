@@ -90,7 +90,9 @@ tar -xzf "$archive"
 mv "${archive%.tar.gz}/gitcoffer" "${archive%.tar.gz}/git-remote-coffer" "$BIN_DIR/"
 chmod +x "$BIN_DIR/gitcoffer" "$BIN_DIR/git-remote-coffer"
 
-say "Installed: $($BIN_DIR/gitcoffer version)"
+# The version's second line (toolchain and source) is one `gitcoffer
+# version` away; the installer reports the version line only.
+say "Installed: $($BIN_DIR/gitcoffer version | head -n 1)"
 case ":$PATH:" in
     *":$BIN_DIR:"*) ;;
     *) say "Note: $BIN_DIR is not on your PATH — add it to your shell profile:"

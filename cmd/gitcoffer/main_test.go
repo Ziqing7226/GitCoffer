@@ -7,7 +7,9 @@ package main
 // from the docs once — surface changes must fail here first.
 
 import (
+	"encoding/json"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -160,6 +162,61 @@ func TestRenderVersion(t *testing.T) {
 		if got := renderVersion(tc.stamped, tc.mainV, tc.rev, tc.date, tc.dirty); got != tc.want {
 			t.Errorf("%s: renderVersion = %q, want %q", tc.name, got, tc.want)
 		}
+	}
+}
+
+func TestSourceLink(t *testing.T) {
+	cases := map[string]string{
+		"v1.0.2":      sourceURL + "/tree/v1.0.2",
+		"v1.0.0-rc.1": sourceURL + "/tree/v1.0.0-rc.1",
+		"development build from commit 0123456789ab (2026-01-01T00:00:00Z)": sourceURL + "/commit/0123456789ab",
+		"development build from commit 0123456789ab (modified)":             sourceURL + "/commit/0123456789ab",
+		// `go install …@main` reports a pseudo-version; its anchor is the commit.
+		"v1.0.2-0.20261220120000-0123456789ab": sourceURL + "/commit/0123456789ab",
+		"development build":                    sourceURL,
+	}
+	for in, want := range cases {
+		if got := sourceLink(in); got != want {
+			t.Errorf("sourceLink(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestVersionOutputStatesToolchainAndSource(t *testing.T) {
+	// The text form is exactly two lines: the version line scripts
+	// depend on, then the Go toolchain and the source location.
+	info := versionInfoNow()
+	out := captureStdout(t, func() {
+		if err := versionCmd(nil); err != nil {
+			t.Fatal(err)
+		}
+	})
+	lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
+	if len(lines) != 2 {
+		t.Fatalf("version output is %d lines, want 2:\n%s", len(lines), out)
+	}
+	if lines[0] != "gitcoffer "+info.Version {
+		t.Errorf("version line = %q, want %q", lines[0], "gitcoffer "+info.Version)
+	}
+	if want := "built with " + runtime.Version() + " — source: " + sourceLink(info.Version) +
+		" (download it there to build gitcoffer yourself)"; lines[1] != want {
+		t.Errorf("detail line = %q, want %q", lines[1], want)
+	}
+	// The JSON form carries the same three facts as fields.
+	js := captureStdout(t, func() {
+		if err := versionCmd([]string{"--json"}); err != nil {
+			t.Fatal(err)
+		}
+	})
+	var got versionInfo
+	if err := json.Unmarshal([]byte(js), &got); err != nil {
+		t.Fatalf("version --json = %q: %v", js, err)
+	}
+	if got != info {
+		t.Errorf("version --json = %+v, want %+v", got, info)
+	}
+	if !strings.HasPrefix(got.Source, sourceURL) || !strings.HasPrefix(got.GoVersion, "go1.") {
+		t.Errorf("JSON fields malformed: %+v", got)
 	}
 }
 

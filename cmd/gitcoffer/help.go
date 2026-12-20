@@ -198,10 +198,12 @@ overwritten.`,
 	},
 	{
 		name:    "version",
-		summary: "print the build version",
-		detail: `Prints one line: the release version, or the commit a
-source build came from. With --json prints {"version":"..."} instead,
-for scripts and editors.`,
+		summary: "print the build version, the Go toolchain, and the source location",
+		detail: `Prints two lines: the release version (or the commit a source
+build came from), then the Go toolchain the binary was built with and
+where its source lives — download it there to build gitcoffer
+yourself. With --json prints {"version":"...","go_version":"...",
+"source":"..."} instead, for scripts and editors.`,
 	},
 	{
 		name:    "completion",

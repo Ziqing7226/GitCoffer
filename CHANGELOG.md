@@ -174,6 +174,12 @@
   need the same manual review. Usage errors with arguments — unknown
   command, missing subcommand, wrong argument count, bad flag — still
   exit 2, and `key` without a subcommand now says what is missing.
+- CLI: `gitcoffer version` prints a second line naming the Go toolchain
+  the binary was built with and linking its exact source (the tag for a
+  release, the commit for a repository build), with the invitation to
+  download it and build the program yourself; `--json` carries the same
+  facts as `go_version` and `source`. The installers report the version
+  line only.
 
 ## 1.0.1 (2026-12-20)
 

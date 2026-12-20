@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"runtime"
 	"runtime/debug"
 	"sort"
 	"strconv"
@@ -40,9 +42,49 @@ func sanitizePath(p string) string {
 	}, p)
 }
 
-// versionInfo is the structured form of `gitcoffer version --json`.
+// sourceURL is the published home of the source. `gitcoffer version`
+// points here so a user who wants to build the program knows where the
+// code is.
+const sourceURL = "https://github.com/Ziqing7226/GitCoffer"
+
+// pseudoVersion matches the module versions `go install …@<branch>`
+// produces (vX.Y.Z-0.<time>-<commit>); their real anchor is the commit
+// hash, not the synthetic version string.
+var pseudoVersion = regexp.MustCompile(`-0\.[0-9]{14}-([0-9a-f]{12})$`)
+
+// versionInfo is what `gitcoffer version` reports about a build, and
+// its structured form with --json: the version, the Go toolchain the
+// binary was built with, and where its source lives.
 type versionInfo struct {
-	Version string `json:"version"`
+	Version   string `json:"version"`
+	GoVersion string `json:"go_version"`
+	Source    string `json:"source"`
+}
+
+// sourceLink is where the source of a build with this version string
+// lives: the tag for a release, the commit for a repository build or a
+// branch install, the repository itself when neither is known.
+func sourceLink(version string) string {
+	if rev, ok := strings.CutPrefix(version, "development build from commit "); ok {
+		return sourceURL + "/commit/" + strings.Fields(rev)[0]
+	}
+	if m := pseudoVersion.FindStringSubmatch(version); m != nil {
+		return sourceURL + "/commit/" + m[1]
+	}
+	if strings.HasPrefix(version, "v") && !strings.ContainsAny(version, " ()") {
+		return sourceURL + "/tree/" + version
+	}
+	return sourceURL
+}
+
+// versionInfoNow describes the running binary.
+func versionInfoNow() versionInfo {
+	v := versionString()
+	return versionInfo{
+		Version:   v,
+		GoVersion: runtime.Version(),
+		Source:    sourceLink(v),
+	}
 }
 
 // versionString renders the version line: the stamped release version,
@@ -176,8 +218,9 @@ func main() {
 	}
 }
 
-// versionCmd prints the version line, optionally as a single JSON
-// object for scripts and IDE integrations.
+// versionCmd prints the version — the version line, then one line
+// naming the Go toolchain and the source location — or the same facts
+// as a JSON object for scripts and IDE integrations.
 func versionCmd(args []string) error {
 	fs := flag.NewFlagSet("version", flag.ContinueOnError)
 	asJSON := fs.Bool("json", false, "print the version as a JSON object")
@@ -188,9 +231,10 @@ func versionCmd(args []string) error {
 		fs.Usage()
 		os.Exit(2)
 	}
-	v := versionInfo{Version: versionString()}
+	v := versionInfoNow()
 	if !*asJSON {
 		fmt.Printf("gitcoffer %s\n", v.Version)
+		fmt.Printf("built with %s — source: %s (download it there to build gitcoffer yourself)\n", v.GoVersion, v.Source)
 		return nil
 	}
 	data, err := json.Marshal(v)
@@ -227,7 +271,7 @@ func usageText() string {
   gitcoffer migrate [-yes] <vault-dir>          convert a v1 vault to format v2 in place (one-way)
   gitcoffer backoff <on|off> <vault-dir>        toggle the interactive wrong-passphrase delay (needs the passphrase)
   gitcoffer export-bundle <vault-dir> <file>    export the vault as a plain git bundle
-  gitcoffer version [--json]                    print the build version
+  gitcoffer version [--json]                    print the build version, the Go toolchain, and the source location
   gitcoffer completion <bash|zsh|fish|powershell>
                                                 print a shell completion script
   gitcoffer help [<command>]                    print detailed usage for one command or all

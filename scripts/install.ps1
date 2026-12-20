@@ -41,7 +41,7 @@ try {
     Copy-Item "$tmp/gitcoffer-$($Version.TrimStart('v'))-windows-$arch/gitcoffer.exe" $BinDir -Force
     Copy-Item "$tmp/gitcoffer-$($Version.TrimStart('v'))-windows-$arch/git-remote-coffer.exe" $BinDir -Force
 
-    Write-Host "Installed: $(& (Join-Path $BinDir 'gitcoffer.exe') version)"
+    Write-Host "Installed: $(& (Join-Path $BinDir 'gitcoffer.exe') version | Select-Object -First 1)"
     if (($env:PATH -split ';') -notcontains $BinDir) {
         Write-Host "Note: $BinDir is not on your PATH - add it to your environment:"
         Write-Host "  [Environment]::SetEnvironmentVariable('PATH', `$env:PATH + ';$BinDir', 'User')"

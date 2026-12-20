@@ -98,8 +98,12 @@ needed). Verify:
 
 ```console
 $ gitcoffer version
-gitcoffer v1.0.0
+gitcoffer v1.0.2
+built with go1.27.5 — source: https://github.com/Ziqing7226/GitCoffer/tree/v1.0.2 (download it there to build gitcoffer yourself)
 ```
+
+The second line is there for anyone who would rather build from
+source: it names the Go toolchain and links the exact source.
 
 The install script, the PowerShell installer, building from source,
 shell completion, and the macOS notes (Dock-launched apps, Gatekeeper)
@@ -250,7 +254,7 @@ On the drive: one new folder. Nothing else changed.
 | `gitcoffer migrate <dir>` | convert a v1 vault to format v2 in place (one-way: older binaries then refuse it) |
 | `gitcoffer backoff <on/off> <dir>` | toggle the interactive wrong-passphrase delay (gitcoffer's own prompts; needs the passphrase) |
 | `gitcoffer export-bundle <dir> <file>` | export the vault as a plain git bundle — the exit path |
-| `gitcoffer version [--json]` | print the build version (optionally as JSON) |
+| `gitcoffer version [--json]` | print the build version, the Go toolchain, and the source location (optionally as JSON) |
 | `gitcoffer completion <shell>` | print a completion script for bash, zsh, fish, or powershell |
 | `gitcoffer help [<command>]` | print detailed usage for one command, or for all of them |
 

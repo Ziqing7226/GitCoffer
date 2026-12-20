@@ -22,7 +22,8 @@ find the helper:
 
 ```console
 $ gitcoffer version
-gitcoffer v1.0.0
+gitcoffer v1.0.2
+built with go1.27.5 — source: https://github.com/Ziqing7226/GitCoffer/tree/v1.0.2 (download it there to build gitcoffer yourself)
 $ git-remote-coffer
 git-remote-coffer is the GitCoffer remote helper: git starts it by itself for coffer::<vault-directory> URLs, so there is nothing to run by hand.
 Manage vaults with the gitcoffer command — `gitcoffer help` explains every one.
@@ -57,15 +58,29 @@ $ curl -fsSL https://raw.githubusercontent.com/Ziqing7226/GitCoffer/main/scripts
   allow via System Settings → Privacy & Security. The `curl`/`wget`
   installer path adds no quarantine.
 
-The version line is self-describing: release archives print the
-release version, `go install …@vX` prints that exact version, and a
-repository build reports the commit it was built from.
+The version output is self-describing. The first line is the version:
+release archives print the release version, `go install …@vX` prints
+that exact version, and a repository build reports the commit it was
+built from. The second line names the Go toolchain the binary was built
+with and links the exact source — the tag for a release, the commit for
+a repository build — so building the same program yourself starts from
+that download.
 
-**Build from source** with Go ≥ 1.27:
+**Build from source** with Go ≥ 1.27. Either let Go fetch the source of
+a tag for you:
 
 ```console
-$ go install github.com/Ziqing7226/GitCoffer/cmd/gitcoffer@v1.0.0
-$ go install github.com/Ziqing7226/GitCoffer/cmd/git-remote-coffer@v1.0.0
+$ go install github.com/Ziqing7226/GitCoffer/cmd/gitcoffer@v1.0.2
+$ go install github.com/Ziqing7226/GitCoffer/cmd/git-remote-coffer@v1.0.2
+```
+
+or download the source an archive's version line links and build it in
+place (Go fetches the dependency modules on the first build):
+
+```console
+$ curl -fsSL -o GitCoffer.tar.gz https://github.com/Ziqing7226/GitCoffer/archive/refs/tags/v1.0.2.tar.gz
+$ tar -xzf GitCoffer.tar.gz && cd GitCoffer-1.0.2
+$ go build -o ~/.local/bin/ ./cmd/gitcoffer ./cmd/git-remote-coffer
 ```
 
 **Package managers.** Homebrew tap (macOS / Linux):
@@ -246,7 +261,7 @@ unchanged. The on-disk format is specified and frozen in
 | `gitcoffer migrate <dir>` | convert a v1 vault to format v2 in place (one-way: binaries older than 1.1.0 then refuse it) |
 | `gitcoffer backoff <on/off> <dir>` | toggle the interactive wrong-passphrase delay (gitcoffer's own prompts; needs the passphrase) |
 | `gitcoffer export-bundle <dir> <file>` | export the vault as a plain git bundle |
-| `gitcoffer version [--json]` | print the build version (optionally as JSON) |
+| `gitcoffer version [--json]` | print the build version, the Go toolchain, and the source location (optionally as JSON) |
 | `gitcoffer completion <shell>` | print a completion script for bash, zsh, fish, or powershell |
 | `gitcoffer help [<command>]` | print detailed usage for one command, or for all of them |
 
