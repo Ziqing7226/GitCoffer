@@ -16,15 +16,25 @@ everything on the disks you chose.
 - **Vault content.** Whatever you push into a vault — commits,
   branches, tags, file contents — is encrypted and written only to the
   vault directory. Your local working repository stays a normal git
-  repository, plain and standard; Coffer adds nothing to it.
+  repository, plain and standard. The one thing Coffer writes into it
+  is a tracking setting: after a fetch or push, when your current
+  branch has no upstream and the vault holds a branch of the same
+  name, Coffer makes the branch track the vault remote — the same two
+  settings `git branch --set-upstream-to` writes — and prints the
+  command that undoes it. (A fetch stores the commits and branches it
+  fetched into the repository, as it does from any remote.)
 - **Vault header.** One small file inside the vault (`vault.meta`) is
   intentionally not encrypted: without it, the vault could not ask
   for your passphrase. It stores a random vault id, the creation time,
   the key-slot parameters (the Argon2id cost settings, their salts, and
   the wrapped, encrypted key material), and — for key-file slots — the
-  recorded path of the key file. It never contains your passphrase,
-  the key file's content, repository data, branch names, or your file
-  names.
+  recorded path of the key file. Three more facts live in it: whether
+  the vault's interactive retry delay is switched on, which manifest
+  sealing scheme the vault accepts (v1 or v2), and — for key-file slots
+  that carry it — a SHA-256 digest of the key file's bytes, used to
+  recognize the file when its recorded path is gone. It never contains
+  your passphrase, the key file's content, repository data, branch
+  names, or your file names.
 - **Object files and the manifest.** Everything else in the vault is
   ciphertext: the packs of repository data sit under random file names,
   and the manifest — which lists the branch and tag names — is kept in
@@ -37,10 +47,13 @@ everything on the disks you chose.
   after a crash it can remain, holding the same facts, until the next
   operation clears it. It contains nothing from the repository.
 - **Nothing else.** The tool writes no configuration, cache, database,
-  or log files. Two things are written outside the vault, both where
-  you direct: an export bundle (see below), and — with
-  `gitcoffer key add -keyfile <path>` — the key file itself, created
-  with random bytes at the path you give if it does not exist yet.
+  or log files. Three things are written outside the vault, each where
+  you direct: an export bundle (see below); the key file itself, when
+  `gitcoffer key add -keyfile <path>` finds no file at the path you
+  give and creates one with random bytes; and — with `gitcoffer move`
+  across disks — a copy of the whole vault, still encrypted, at the new
+  location. Other than that tracking setting, Coffer makes no changes
+  to a working repository.
 
 ## Temporary files
 
@@ -78,10 +91,16 @@ exact approve and reject commands are in the
 A key-file slot requires two secrets: the passphrase and the bytes of a
 key file you keep somewhere else. The key file's content is fed into
 the same key derivation as the passphrase. The file itself is never
-copied into the vault; only its recorded path is stored in the vault
-header, so the vault knows where the file was when the slot was
-created. The path is a hint, not a secret — and losing the key file
-makes the slot unopenable.
+copied into the vault; the header stores its recorded path, so the
+vault knows where the file was when the slot was created, and — for
+slots that carry it — a digest of the file's bytes. When the recorded
+path no longer exists (the vault moved to another machine, or a drive
+letter changed), the tool looks for the key file by content: it reads
+the regular files in the vault's own directory and in its parent
+directory — a shallow, bounded look, at most 1,000 entries and 1 MiB
+per file — and compares each against the recorded digest. It never
+searches anywhere else. The path is a hint, not a secret — and losing
+the key file makes the slot unopenable.
 
 ## Exports
 
@@ -112,4 +131,4 @@ policy, not by this project.
 Questions about this policy can be raised in the project's
 [issue tracker](https://github.com/Ziqing7226/GitCoffer/issues).
 
-Last updated: 2026-12-13.
+Last updated: 2026-12-20.

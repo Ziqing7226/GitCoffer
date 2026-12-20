@@ -156,6 +156,10 @@
   older binaries ignore). Documented as anti-casual, not
   anti-attacker; no lockout, no self-destruct. `key list` shows the
   state.
+- Privacy policy: PRIVACY.md now covers what 1.1.0 adds — the tracking
+  setting the helper writes into the working repository, the key-file
+  content search next to the vault, the three new header fields, and
+  the copy `gitcoffer move` writes across disks.
 
 ## 1.0.1 (2026-12-20)
 
