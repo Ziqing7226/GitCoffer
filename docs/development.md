@@ -230,10 +230,9 @@ then cut 1.0.0.
 - [x] Stable 1.0.0 — tagged at the exact commit rc.7 tested, after the
       dual-platform device gate closed (Windows full battery green two
       rounds per rc; Linux official-binary triple-disk matrix green).
-- [ ] Store submissions with real hashes (the scoop
-      and Homebrew repos exist; manifests in `packaging/` take the
-      released hashes; winget ships as a PR from the maintainer's
-      fork).
+- [x] Store submissions with real hashes — the Homebrew tap and the
+      scoop bucket went live with 1.0.0; winget merged on 2026-12-17
+      (microsoft/winget-pkgs#450948).
 
 Deliberately deferred PAST 1.0.0 — recorded so the deferral is a
 decision, not an omission:

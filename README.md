@@ -85,7 +85,11 @@ scoop bucket add ziqing7226 https://github.com/Ziqing7226/scoop-bucket
 scoop install gitcoffer
 ```
 
-A winget entry (`winget install Ziqing7226.GitCoffer`) is in review.
+With winget (Windows):
+
+```powershell
+winget install Ziqing7226.GitCoffer
+```
 
 Or download a release — Linux, Windows, macOS, amd64 or arm64 — from
 the [releases page](https://github.com/Ziqing7226/GitCoffer/releases),

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- winget: merged and published on 2026-12-17
+  (microsoft/winget-pkgs#450948). The install sections in the README
+  and the guide now give `winget install Ziqing7226.GitCoffer` as a
+  live command; AGENTS, `packaging/README.md`, and the store gate in
+  development.md are updated to match.
 - Docs wording: the README intro and the guide's clone paragraph no
   longer say the repository comes back from the vault "alone" — with
   a key-file slot the passphrase alone does not open the vault; the
