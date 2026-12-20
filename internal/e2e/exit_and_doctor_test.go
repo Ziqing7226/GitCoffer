@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Ziqing7226/GitCoffer/internal/vault"
 )
 
 func TestExportBundleRoundTrip(t *testing.T) {
@@ -92,18 +94,39 @@ func TestDoctor(t *testing.T) {
 	}
 	os.Remove(filepath.Join(vaultDir, "manifest.9.tmp"))
 
-	// A missing key file is a warning, not a failure — but it must appear.
-	keyfile := filepath.Join(t.TempDir(), "coffer.key")
+	// A key-file slot records no path. Doctor reports where its key file
+	// comes from — found by content next to the vault, or named by
+	// COFFER_KEYFILE — and a missing one is a warning, not a failure.
+	keyfile := filepath.Join(filepath.Dir(vaultDir), "coffer.key")
 	if _, err2 := runGitcoffer(t, passphrase+"\nkp-pass\nkp-pass\n", "key", "add", "-keyfile", keyfile, vaultDir); err2 != nil {
 		t.Fatalf("key add: %v", err2)
 	}
-	os.Remove(keyfile)
+	out, err = runGitcoffer(t, "", "doctor", vaultDir)
+	if err != nil {
+		t.Fatalf("doctor on a vault with a key-file slot failed: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, "[ok]   slot 1 key file found by content next to the vault") {
+		t.Fatalf("doctor did not report the key file found by content:\n%s", out)
+	}
+	// The key file leaves the folder: not next to the vault any more.
+	away := filepath.Join(t.TempDir(), "coffer.key")
+	if err2 := os.Rename(keyfile, away); err2 != nil {
+		t.Fatal(err2)
+	}
 	out, err = runGitcoffer(t, "", "doctor", vaultDir)
 	if err != nil {
 		t.Fatalf("doctor failed on a warnable vault: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "[warn] slot 1 key file missing") {
-		t.Fatalf("doctor missed the absent key file:\n%s", out)
+	if !strings.Contains(out, "[warn] slot 1 key file missing") || !strings.Contains(out, vault.KeyfileEnv) {
+		t.Fatalf("doctor missed the absent key file or the way back:\n%s", out)
+	}
+	// Named in the environment, the same file answers again.
+	out, err = runGitcofferEnv(t, "", []string{vault.KeyfileEnv + "=" + away}, "doctor", vaultDir)
+	if err != nil {
+		t.Fatalf("doctor with %s failed: %v\n%s", vault.KeyfileEnv, err, out)
+	}
+	if !strings.Contains(out, "[ok]   slot 1 key file named by "+vault.KeyfileEnv) {
+		t.Fatalf("doctor did not report the environment-named key file:\n%s", out)
 	}
 
 	// A corrupt vault.meta is a failure.

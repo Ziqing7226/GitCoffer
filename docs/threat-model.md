@@ -69,10 +69,11 @@ and, as importantly, what it does not.
 An observer of the medium learns the number of files, their sizes (a
 multiple of the chunk size), and write timestamps — roughly how active and
 how large the repository is. Two more items are readable in `vault.meta`
-and the transient writer lock: a second-factor slot records its key
-file's path (potentially a host path revealing a username), and
-`vault.lock` names the writing host while an operation runs (removed at
-its end; a crashed writer's lock persists until the staleness window
+and the transient writer lock: a second-factor slot added before 1.0.2
+records its key file's path (potentially a host path revealing a
+username; slots added since record only a digest of the file's bytes),
+and `vault.lock` names the writing host while an operation runs (removed
+at its end; a crashed writer's lock persists until the staleness window
 passes). Concealing any of this through padding or cover traffic is
 deliberately out of scope for v1.
 
@@ -106,13 +107,18 @@ in the future blocks writes for at most about one staleness window
 until its stated date.
 
 One optional field trades a little metadata for mobility: a key-file
-slot may record the SHA-256 of the key file's bytes, so a moved vault
-can recognize its key file by content (a shallow, bounded search next to
-the vault) instead of locking the slot out. That hash is in plaintext
-`vault.meta`, which means an attacker holding the vault can confirm a
-guessed key-file candidate without paying the Argon2id cost. Key files
-created by Coffer are 32 random bytes — unguessable — and the passphrase
-factor still stands; treat user-supplied key files with this in mind.
+slot may record the SHA-256 of the key file's bytes, so the slot needs
+no path and a moved vault can recognize its key file by content (a
+shallow, bounded search next to the vault; or `COFFER_KEYFILE`, a path
+from the user's own environment, read with the same bounds). That hash
+is in plaintext `vault.meta`, which means an attacker holding the vault
+can confirm a guessed key-file candidate without paying the Argon2id
+cost. Key files created by Coffer are 32 random bytes — unguessable —
+and the passphrase factor still stands; treat user-supplied key files
+with this in mind. A key file kept next to the vault sits on the same
+medium as the ciphertext: whoever holds the drive then holds both
+factors, so that placement is a convenience, not a second factor against
+theft of the medium — `COFFER_KEYFILE` with the file kept elsewhere is.
 
 ## What Coffer is not
 

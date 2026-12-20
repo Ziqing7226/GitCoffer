@@ -258,10 +258,10 @@ decision, not an omission:
 Status (2026-12-20): the 1.1.0 work lives on `main`, cherry-picked
 from the former `develop` branch. Implemented: check, upstream
 auto-attach, move, format v2 with the explicit migrate, migratable
-key-file paths (content recognition), gc repacking (`--repack`), and
-the brute-force options (`-kdf`, interactive backoff). Still open:
-key-file slots without a path in the header (added to the plan on
-2026-12-14).
+key-file paths (content recognition), gc repacking (`--repack`), the
+brute-force options (`-kdf`, interactive backoff), and key-file slots
+without a path in the header (added to the plan on 2026-12-14; done on
+`main`, with `COFFER_KEYFILE` as the explicit pointer).
 The compatibility rule below holds throughout: v1 vaults stay v1 unless
 explicitly migrated, and nothing changes without the user acting. The
 work awaits the release gate (a candidate tag, dual-OS device testing)
@@ -287,8 +287,8 @@ damaging anything.
 - **Key-file slots: no path in the header** (maintainer decision,
   2026-12-14). The plaintext vault header records a second-factor
   slot's key-file path — text that can reveal a username and hints at
-  where the second factor lives. New key-file slots will record only
-  the content id (`keyfile_id`, the SHA-256 of the file's bytes), and
+  where the second factor lives. New key-file slots record only the
+  content id (`keyfile_id`, the SHA-256 of the file's bytes), and
   opening recognizes the file by content — the search the
   migratable-paths item introduced (the vault directory and its
   parent). Slots recorded by earlier versions keep opening exactly as
@@ -299,6 +299,12 @@ damaging anything.
   rewording to match; the fallback when no matching file sits near
   the vault (error text, and whether an environment variable may
   point at one) is decided during implementation.
+  Implemented 2026-12-20: the lookup order is the recorded path (for
+  slots that have one), then `COFFER_KEYFILE` — the environment
+  variable, kept because a key file away from the vault is the setup
+  that makes the second factor real against a stolen drive — then the
+  content search. A slot added since cannot be used by binaries before
+  1.0.2 (they see no path); the vault's other slots still open it.
 - **gc repacking** (above) — reclaims deleted history for real.
 - **Vault move command** — `gitcoffer move <vault> <new-path>` relocates
   a vault directory and nothing more: GitHub↔vault relocations stay the

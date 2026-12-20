@@ -99,14 +99,27 @@ func TestRekeyViaCLI(t *testing.T) {
 
 func TestKeyFileThroughGit(t *testing.T) {
 	vaultDir := newVault(t)
-	keyfile := filepath.Join(t.TempDir(), "coffer.key")
+	// The key file next to the vault: the slot records no path and
+	// finds the file by content, so the pair travels between machines
+	// and drive letters.
+	keyfile := filepath.Join(filepath.Dir(vaultDir), "coffer.key")
 
 	out, err := runGitcoffer(t, passphrase+"\nkeyfile-pass\nkeyfile-pass\n", "key", "add", "-keyfile", keyfile, vaultDir)
 	if err != nil {
 		t.Fatalf("gitcoffer key add: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "key file created") {
-		t.Fatalf("key add output lacks the created-file notice: %s", out)
+	for _, want := range []string{"key file created", "records no path", "by its content"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("key add output lacks %q: %s", want, out)
+		}
+	}
+	// The header carries no path text — the point of the path-less slot.
+	meta, err := os.ReadFile(filepath.Join(vaultDir, "vault.meta"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(meta), keyfile) || strings.Contains(string(meta), "coffer.key") {
+		t.Fatalf("vault.meta records the key file's path:\n%s", meta)
 	}
 	// Drop the passphrase-only slot: the vault now demands passphrase + key file.
 	if out, err = runGitcoffer(t, "keyfile-pass\n", "key", "remove", vaultDir, "0"); err != nil {
@@ -118,16 +131,83 @@ func TestKeyFileThroughGit(t *testing.T) {
 	kfPass := writeAskpass(binDir, "askpass-keyfile", "keyfile-pass")
 	git(t, src, []string{"GIT_ASKPASS=" + kfPass}, "push", "-q", "-u", "origin", "main")
 
-	// Without the key file the push fails and names it.
-	renamed := keyfile + ".away"
-	os.Rename(keyfile, renamed)
+	// Without the key file the push fails and names it. (Renaming it
+	// inside the same folder would not do: recognition is by content.)
+	away := filepath.Join(t.TempDir(), "coffer.key")
+	if err := os.Rename(keyfile, away); err != nil {
+		t.Fatal(err)
+	}
 	out = gitFail(t, src, []string{"GIT_ASKPASS=" + kfPass}, "push", "origin", "main")
 	if !strings.Contains(out, "key file") {
 		t.Fatalf("missing key file not named in the git-visible error: %s", out)
 	}
-	os.Rename(renamed, keyfile)
+	if err := os.Rename(away, keyfile); err != nil {
+		t.Fatal(err)
+	}
 	commit(t, src, "file.txt", "one\ntwo\n", "commit two")
 	git(t, src, []string{"GIT_ASKPASS=" + kfPass}, "push", "-q", "origin", "main")
+}
+
+// TestKeyFileThroughGitViaEnvironment: the stronger setup — the key file
+// lives away from the vault, so nothing next to the vault matches and
+// COFFER_KEYFILE is the way in, for the CLI and for the helper alike.
+func TestKeyFileThroughGitViaEnvironment(t *testing.T) {
+	t.Setenv(vault.KeyfileEnv, "") // never inherit one from the developer's shell
+	vaultDir := newVault(t)
+	// A fresh key file is created at the path given, which must exist.
+	keyDir := filepath.Join(t.TempDir(), "keys")
+	if err := os.MkdirAll(keyDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	keyfile := filepath.Join(keyDir, "coffer.key")
+
+	out, err := runGitcoffer(t, passphrase+"\nkeyfile-pass\nkeyfile-pass\n", "key", "add", "-keyfile", keyfile, vaultDir)
+	if err != nil {
+		t.Fatalf("gitcoffer key add: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, vault.KeyfileEnv+"="+keyfile) {
+		t.Fatalf("key add did not say the slot needs %s: %s", vault.KeyfileEnv, out)
+	}
+	// Removing the passphrase-only slot means opening the vault through
+	// the key-file slot — with the variable, as every open will.
+	if out, err = runGitcofferEnv(t, "keyfile-pass\n", []string{vault.KeyfileEnv + "=" + keyfile}, "key", "remove", vaultDir, "0"); err != nil {
+		t.Fatalf("gitcoffer key remove: %v\n%s", err, out)
+	}
+	if out, err = runGitcoffer(t, "keyfile-pass\n", "key", "list", vaultDir); err != nil {
+		t.Fatalf("gitcoffer key list: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, "found by content") || strings.Contains(out, keyfile) {
+		t.Fatalf("key list does not describe the path-less slot: %s", out)
+	}
+
+	src := newRepo(t, "src")
+	git(t, src, nil, "remote", "add", "origin", vaultURL(vaultDir))
+	kfPass := writeAskpass(binDir, "askpass-keyfile", "keyfile-pass")
+	withKey := []string{"GIT_ASKPASS=" + kfPass, vault.KeyfileEnv + "=" + keyfile}
+	withoutKey := []string{"GIT_ASKPASS=" + kfPass}
+
+	// Without the variable nothing can find the key file.
+	out = gitFail(t, src, withoutKey, "push", "-q", "-u", "origin", "main")
+	if !strings.Contains(out, "key file") || !strings.Contains(out, vault.KeyfileEnv) {
+		t.Fatalf("the failure does not name the key file and %s: %s", vault.KeyfileEnv, out)
+	}
+	git(t, src, withKey, "push", "-q", "-u", "origin", "main")
+
+	// A clone on "another machine" that knows the passphrase and names
+	// the key file.
+	clone := filepath.Join(t.TempDir(), "clone")
+	git(t, t.TempDir(), withKey, "clone", "-q", vaultURL(vaultDir), clone)
+	if rev(t, clone, "main") != rev(t, src, "main") {
+		t.Fatal("clone tip differs from the pushed tip")
+	}
+	// A wrong file in the variable is refused like a wrong key file.
+	wrong := filepath.Join(t.TempDir(), "other.key")
+	if err := os.WriteFile(wrong, []byte("not-the-key-file-bytes-at-all-xxxx"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	commit(t, src, "file.txt", "one\ntwo\n", "commit two")
+	gitFail(t, src, []string{"GIT_ASKPASS=" + kfPass, vault.KeyfileEnv + "=" + wrong}, "push", "origin", "main")
+	git(t, src, withKey, "push", "-q", "origin", "main")
 }
 
 func TestGCAfterCrashedPush(t *testing.T) {

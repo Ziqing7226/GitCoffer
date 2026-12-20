@@ -207,7 +207,7 @@ func TestKeyfileSlotNotes(t *testing.T) {
 		crypto.Slot{ID: 3, Input: "passphrase+keyfile", Keyfile: "keys/main.key"},
 		crypto.Slot{ID: 4, Input: "passphrase+keyfile", Keyfile: filepath.Join(base, "elsewhere.key")},
 	)
-	notes := keyfileSlotNotes(meta, src)
+	notes := keyfileSlotNotes(meta, src, filepath.Join(base, "elsewhere", "v.coffer"))
 	if len(notes) != 2 {
 		t.Fatalf("keyfileSlotNotes = %v, want 2 notes", notes)
 	}
@@ -216,6 +216,41 @@ func TestKeyfileSlotNotes(t *testing.T) {
 	}
 	if !strings.Contains(notes[1], "slot 2") || !strings.Contains(notes[1], "relative path") {
 		t.Errorf("relative-outside note wrong: %s", notes[1])
+	}
+}
+
+// TestKeyfileSlotNotesPathless: a slot that records no path finds its
+// key file by content, so only the file's location decides. A file in
+// the folder being left behind gets a note naming the new folder and
+// COFFER_KEYFILE; a file inside the vault travels; an unreachable one
+// is doctor's to report, not this note's.
+func TestKeyfileSlotNotesPathless(t *testing.T) {
+	t.Setenv(vault.KeyfileEnv, "")
+	base := t.TempDir()
+	src := filepath.Join(base, "v.coffer")
+	meta := makeVaultAt(t, src, "pass123")
+	left := []byte("left-behind-key-file-bytes-0123456789")
+	inside := []byte("inside-the-vault-key-file-bytes-01")
+	if err := os.WriteFile(filepath.Join(base, "leftbehind.key"), left, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(src, "inside.key"), inside, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	meta.Slots = append(meta.Slots,
+		crypto.Slot{ID: 5, Input: "passphrase+keyfile", KeyfileID: crypto.Hash(left)},
+		crypto.Slot{ID: 6, Input: "passphrase+keyfile", KeyfileID: crypto.Hash(inside)},
+		crypto.Slot{ID: 7, Input: "passphrase+keyfile", KeyfileID: crypto.Hash([]byte("nowhere-on-disk-key-file-bytes"))},
+	)
+	dst := filepath.Join(base, "new", "v.coffer")
+	notes := keyfileSlotNotes(meta, src, dst)
+	if len(notes) != 1 {
+		t.Fatalf("keyfileSlotNotes = %v, want exactly the left-behind note", notes)
+	}
+	for _, want := range []string{"slot 5", "leftbehind.key", filepath.Join(base, "new"), vault.KeyfileEnv} {
+		if !strings.Contains(notes[0], want) {
+			t.Errorf("note lacks %q: %s", want, notes[0])
+		}
 	}
 }
 

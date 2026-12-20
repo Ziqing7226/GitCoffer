@@ -27,14 +27,14 @@ everything on the disks you chose.
   intentionally not encrypted: without it, the vault could not ask
   for your passphrase. It stores a random vault id, the creation time,
   the key-slot parameters (the Argon2id cost settings, their salts, and
-  the wrapped, encrypted key material), and — for key-file slots — the
-  recorded path of the key file. Three more facts live in it: whether
-  the vault's interactive retry delay is switched on, which manifest
-  sealing scheme the vault accepts (v1 or v2), and — for key-file slots
-  that carry it — a SHA-256 digest of the key file's bytes, used to
-  recognize the file when its recorded path is gone. It never contains
-  your passphrase, the key file's content, repository data, branch
-  names, or your file names.
+  the wrapped, encrypted key material), and — for key-file slots — a
+  SHA-256 digest of the key file's bytes, used to find the file when
+  the vault opens. (Key-file slots added by versions before 1.0.2
+  also hold the path the key file had back then.) Three more facts
+  live in it: whether the vault's interactive retry delay is switched
+  on and which manifest sealing scheme the vault accepts (v1 or v2).
+  It never contains your passphrase, the key file's content,
+  repository data, branch names, or your file names.
 - **Object files and the manifest.** Everything else in the vault is
   ciphertext: the packs of repository data sit under random file names,
   and the manifest — which lists the branch and tag names — is kept in
@@ -90,17 +90,18 @@ exact approve and reject commands are in the
 
 A key-file slot requires two secrets: the passphrase and the bytes of a
 key file you keep somewhere else. The key file's content is fed into
-the same key derivation as the passphrase. The file itself is never
-copied into the vault; the header stores its recorded path, so the
-vault knows where the file was when the slot was created, and — for
-slots that carry it — a digest of the file's bytes. When the recorded
-path no longer exists (the vault moved to another machine, or a drive
-letter changed), the tool looks for the key file by content: it reads
-the regular files in the vault's own directory and in its parent
+the same key derivation as the passphrase; the file itself is never
+copied into the vault. A slot you add today stores no path to the file
+— only a digest of its bytes — so the vault header says neither where
+the key file lives nor under which user name. To open the vault, the
+tool finds the file by that digest: at the path you name in the
+`COFFER_KEYFILE` environment variable, if you set it, and otherwise
+among the regular files in the vault's own directory and in its parent
 directory — a shallow, bounded look, at most 1,000 entries and 1 MiB
-per file — and compares each against the recorded digest. It never
-searches anywhere else. The path is a hint, not a secret — and losing
-the key file makes the slot unopenable.
+per file. It never searches anywhere else. Slots added by versions
+before 1.0.2 also store the path the key file had when the slot was
+created, and those slots keep reading that path first. Losing the key
+file makes the slot unopenable.
 
 ## Exports
 

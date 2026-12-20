@@ -161,9 +161,8 @@
   content search next to the vault, the three new header fields, and
   the copy `gitcoffer move` writes across disks.
 - development.md: the 1.1.0 work plan's status now says the work lives
-  on `main` (cherry-picked from the former `develop` branch) and names
-  the one item still open — key-file slots without a path in the
-  header.
+  on `main` (cherry-picked from the former `develop` branch) and lists
+  every plan item as implemented.
 - CLI: running `gitcoffer` with no arguments now prints the command
   list on stdout and exits 0 (it printed the usage on stderr and exited
   2), and `git-remote-coffer`, started with no arguments, prints a note
@@ -180,6 +179,25 @@
   download it and build the program yourself; `--json` carries the same
   facts as `go_version` and `source`. The installers report the version
   line only.
+- Key files: slots without a path in the header — the 1.1.0 plan's
+  last open item. `key add -keyfile` records only what the key file
+  hashes to (`keyfile_id`), never its path, so vault.meta no longer
+  carries text that can reveal a username or where the second factor
+  lives. The file is located by content in a fixed order:
+  `COFFER_KEYFILE`, a new environment variable naming a key file
+  explicitly — the way to keep the file away from the vault, the
+  stronger setup — then the bounded search of the folder holding the
+  vault and the vault folder. `key add` says when a file outside those
+  folders makes the variable necessary; `key list` describes path-less
+  slots; `doctor` reports where each key file comes from or that it is
+  missing; `move` flags a key file sitting in the folder being left
+  behind. Slots made by earlier versions keep their recorded path and
+  open from it exactly as before (a rekey on them refreshes the hash
+  only). Binaries before 1.0.2 cannot use a path-less slot — the
+  vault's other slots still open it there. Spec §3, the threat model,
+  and PRIVACY.md state the new shape; a key file kept next to the
+  vault sits on the same medium as the ciphertext, which the guide and
+  the threat model now say plainly.
 
 ## 1.0.1 (2026-12-20)
 

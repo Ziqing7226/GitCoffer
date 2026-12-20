@@ -119,6 +119,10 @@ func TestAddRemoveSlots(t *testing.T) {
 func TestKeyfileSecondFactor(t *testing.T) {
 	dir := t.TempDir()
 	keyfile := filepath.Join(t.TempDir(), "coffer.key")
+	// The key file is away from the vault, so the slot reaches it
+	// through the environment variable (a file next to the vault is
+	// found by content; see keyfile_recognition_test.go).
+	t.Setenv(KeyfileEnv, keyfile)
 
 	s, _ := storeWithObject(t, dir, "pass-a")
 	if _, err := s.AddSlot("pass-b", keyfile); err != nil {
@@ -235,6 +239,7 @@ func TestAddSlotRefusesAtTheCap(t *testing.T) {
 func TestRekeyPreservesKeyfileSecondFactor(t *testing.T) {
 	dir := t.TempDir()
 	keyfile := filepath.Join(t.TempDir(), "coffer.key")
+	t.Setenv(KeyfileEnv, keyfile) // the key file is away from the vault
 	s, _ := storeWithObject(t, dir, "pass-a")
 	if _, err := s.AddSlot("pass-b", keyfile); err != nil {
 		t.Fatal(err)

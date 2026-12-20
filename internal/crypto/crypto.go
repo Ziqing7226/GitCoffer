@@ -123,13 +123,18 @@ type Slot struct {
 	// Input selects the KDF input: passphrase, or
 	// passphrase+keyfile (constants below; empty means passphrase).
 	Input string `json:"input,omitempty"`
-	// Keyfile records the key file's path (absolute, or relative to the
-	// vault directory).
+	// Keyfile is the key file's path (absolute, or relative to the
+	// vault directory), recorded by versions before 1.0.2. Slots added
+	// since record no path — only KeyfileID — so the plaintext header
+	// carries no text that can reveal a username or where the second
+	// factor lives. A slot has Keyfile, KeyfileID, or both.
 	Keyfile string `json:"keyfile,omitempty"`
 	// KeyfileID, when present, is the hex SHA-256 of the key-file bytes:
-	// with the recorded path gone (a move between machines or drive
-	// letters), a reader may recognize the file by content instead. An
-	// optional field in the same version-free class as input/keyfile.
+	// the file is located by content — through COFFER_KEYFILE or a
+	// search next to the vault — wherever the vault travels. With a
+	// recorded path gone (a move between machines or drive letters), it
+	// is what lets a reader recognize the file. An optional field in
+	// the same version-free class as input/keyfile.
 	KeyfileID string `json:"keyfile_id,omitempty"`
 }
 

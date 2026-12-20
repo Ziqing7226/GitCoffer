@@ -583,19 +583,27 @@ func keyAddCmd(args []string) error {
 	}
 	_, statErr := os.Stat(*keyfile)
 	created := *keyfile != "" && statErr != nil
-	id, err := s.AddSlotParams(newPass, *keyfile, params)
+	added, err := s.AddSlotWithReport(newPass, *keyfile, params)
 	if err != nil {
 		return err
 	}
 	if *keyfile == "" {
-		fmt.Printf("Slot %d added (input: passphrase)\n", id)
+		fmt.Printf("Slot %d added (input: passphrase)\n", added.ID)
 		return nil
 	}
-	abs, _ := filepath.Abs(*keyfile)
 	if created {
-		fmt.Printf("Slot %d added (input: passphrase + key file)\n  key file created: %s\n", id, abs)
+		fmt.Printf("Slot %d added (input: passphrase + key file)\n  key file created: %s\n", added.ID, added.Keyfile)
 	} else {
-		fmt.Printf("Slot %d added (input: passphrase + key file)\n  key file: %s\n", id, abs)
+		fmt.Printf("Slot %d added (input: passphrase + key file)\n  key file: %s\n", added.ID, added.Keyfile)
+	}
+	// The slot records no path, so the user must know where it will look
+	// for the file — a key file kept away from the vault needs the
+	// environment variable, and the moment of adding is when to say so.
+	if added.Findable {
+		fmt.Println("  the slot records no path — it recognizes the key file by its content, in the folder holding the vault")
+	} else {
+		fmt.Printf("  the slot records no path, and this file is not in the folder holding the vault — opening the vault needs %s=%s in the environment, on every machine that uses it\n",
+			vault.KeyfileEnv, added.Keyfile)
 	}
 	fmt.Println("  back the key file up separately from the vault — losing it locks this slot out")
 	return nil
@@ -657,7 +665,12 @@ func keyListCmd(args []string) error {
 		keyfile := ""
 		if sl.Input == "passphrase+keyfile" {
 			input = "passphrase + key file"
-			keyfile = "  key file: " + sanitizePath(sl.Keyfile)
+			if sl.Keyfile != "" {
+				// A slot made by an earlier version, which recorded the path.
+				keyfile = "  key file: " + sanitizePath(sl.Keyfile)
+			} else {
+				keyfile = "  key file: found by content (the folder holding the vault, or " + vault.KeyfileEnv + ")"
+			}
 		}
 		fmt.Printf("  slot %d: input %s, kdf %s (m=%d t=%d p=%d)%s\n",
 			sl.ID, input, sl.KDF.Algo, sl.KDF.M, sl.KDF.T, sl.KDF.P, keyfile)

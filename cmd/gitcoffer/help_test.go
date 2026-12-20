@@ -86,6 +86,7 @@ func TestHelpStatesTheMechanics(t *testing.T) {
 		"EXIT CODES",
 		"exits 0",
 		"at most 16 slots",
+		"COFFER_KEYFILE",
 	} {
 		if !strings.Contains(out, pin) {
 			t.Errorf("help text lost the fact %q", pin)

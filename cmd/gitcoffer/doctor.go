@@ -87,7 +87,21 @@ func doctorCmd(args []string) error {
 			d.hint("this vault is on format v1 — `gitcoffer migrate` upgrades it to v2, in place (one-way: binaries older than 1.1.0 then refuse this vault)")
 		}
 		for _, sl := range meta.Slots {
-			if sl.Input != "passphrase+keyfile" || sl.Keyfile == "" {
+			if sl.Input != "passphrase+keyfile" {
+				continue
+			}
+			if sl.Keyfile == "" {
+				// A slot that records no path: its key file is named by
+				// COFFER_KEYFILE or found by content next to the vault.
+				if _, path, source, kerr := vault.LocateKeyfile(dir, sl); kerr == nil {
+					if source == vault.KeyfileFromEnv {
+						d.ok("slot %d key file named by %s: %s", sl.ID, vault.KeyfileEnv, sanitizePath(path))
+					} else {
+						d.ok("slot %d key file found by content next to the vault: %s", sl.ID, sanitizePath(path))
+					}
+				} else {
+					d.warn("slot %d key file missing: %s", sl.ID, keyfileDetail(kerr))
+				}
 				continue
 			}
 			// The presence probe reads the recorded path verbatim
@@ -103,12 +117,12 @@ func doctorCmd(args []string) error {
 			case serr != nil && sl.KeyfileID != "":
 				// The recorded path is gone; the key file may have
 				// traveled with the vault (a move between machines or
-				// drive letters) — check whether the content is
-				// recognizable next to the vault.
-				if _, ferr := vault.FindKeyfileByID(dir, sl.KeyfileID); ferr == nil {
-					d.ok("slot %d key file recognized by content next to the vault (recorded path %s is gone — consider re-registering it with gitcoffer key add)", sl.ID, path)
+				// drive letters) — check whether it is recognizable
+				// next to the vault or named by COFFER_KEYFILE.
+				if _, found, _, ferr := vault.LocateKeyfile(dir, sl); ferr == nil {
+					d.ok("slot %d key file found by content at %s (recorded path %s is gone — to stop recording a path, add a new slot with gitcoffer key add and remove this one)", sl.ID, sanitizePath(found), path)
 				} else {
-					d.warn("slot %d key file missing: %s (that slot cannot open until restored — a matching file next to the vault would also be recognized)", sl.ID, path)
+					d.warn("slot %d key file missing: %s (that slot cannot open until restored — a matching file next to the vault, or %s, also opens it)", sl.ID, path, vault.KeyfileEnv)
 				}
 			case serr != nil:
 				d.warn("slot %d key file missing: %s (that slot cannot open until restored)", sl.ID, path)
@@ -185,6 +199,16 @@ func doctorCmd(args []string) error {
 	}
 	fmt.Println("doctor complete: no failures")
 	return nil
+}
+
+// keyfileDetail is a key-file lookup failure without its "key file for
+// slot N:" prefix — the caller already names the slot.
+func keyfileDetail(err error) string {
+	var kf *vault.KeyfileError
+	if errors.As(err, &kf) {
+		return kf.Detail
+	}
+	return err.Error()
 }
 
 // fatMedia reports whether a (lowercase) filesystem name is a FAT

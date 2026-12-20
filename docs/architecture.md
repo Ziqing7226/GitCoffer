@@ -173,11 +173,15 @@ The passphrase is set once, at `gitcoffer init`. Afterwards it is requested
 
 A key slot can also require a **key file** as a second factor
 (`gitcoffer key add -keyfile <path>`): the slot derives its key from the
-passphrase concatenated with the file's bytes and records the file's
-path. The file itself deliberately lives away from the vault — losing it
-locks out that slot, which is the point. Because the path travels in
-`vault.meta`, the remote helper reads the key file automatically; pushes
-from VSCode need no extra configuration.
+passphrase concatenated with the file's bytes. The slot records only
+what the file's bytes hash to — never a path, so the plaintext header
+says nothing about where the second factor lives — and the file is
+located by content: at the path named by the `COFFER_KEYFILE`
+environment variable, or among the files in the folder holding the
+vault and in the vault folder itself. The file itself deliberately
+lives away from the vault — losing it locks out that slot, which is the
+point. Slots made by versions before 1.0.2 recorded a path and still
+read it first.
 
 For users who prefer cleaner-looking remotes, git URL rewriting hides the
 scheme in everyday output:

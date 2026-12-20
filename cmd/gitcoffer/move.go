@@ -93,7 +93,7 @@ func moveCmd(args []string) error {
 		return err
 	}
 
-	keyfileNotes := keyfileSlotNotes(meta, src)
+	keyfileNotes := keyfileSlotNotes(meta, src, dst)
 
 	// Same-filesystem: one atomic rename, no passphrase needed. A
 	// cross-filesystem rename fails with the platform's not-same-device
@@ -211,17 +211,33 @@ func moveReport(meta vault.Meta, src, dst string, keyfileNotes []string, copied 
 	}
 }
 
-// keyfileSlotNotes flags key-file slots whose recorded path this move
-// invalidates. Three shapes: an absolute path inside the moved tree
-// travels along (content recognition finds it next to — or inside — the
-// moved vault, but the slot still names the old location); a relative
-// path that pointed outside the vault loses its base; a relative path
-// inside the vault travels and keeps resolving. Absolute paths elsewhere
-// are untouched.
-func keyfileSlotNotes(meta vault.Meta, src string) []string {
+// keyfileSlotNotes flags the key-file slots this move separates from
+// their key file. For slots that record a path, three shapes: an
+// absolute path inside the moved tree travels along (content
+// recognition finds it next to — or inside — the moved vault, but the
+// slot still names the old location); a relative path that pointed
+// outside the vault loses its base; a relative path inside the vault
+// travels and keeps resolving. Absolute paths elsewhere are untouched.
+// A slot that records no path finds its file by content: one inside
+// the vault travels, one named by COFFER_KEYFILE keeps answering, and
+// only a file sitting in the folder being left behind needs a note.
+func keyfileSlotNotes(meta vault.Meta, src, dst string) []string {
 	var notes []string
 	for _, sl := range meta.Slots {
-		if sl.Input != "passphrase+keyfile" || sl.Keyfile == "" {
+		if sl.Input != "passphrase+keyfile" {
+			continue
+		}
+		if sl.Keyfile == "" {
+			if sl.KeyfileID == "" {
+				continue
+			}
+			_, found, source, err := vault.LocateKeyfile(src, sl)
+			if err != nil || source != vault.KeyfileFromSearch || insideSource(src, found) {
+				continue
+			}
+			notes = append(notes, fmt.Sprintf(
+				"  [warn] slot %d finds its key file by content, and that file sits in the folder being left behind (%s) — copy it into the new folder (%s) or point %s at it, or the slot cannot open from the new location",
+				sl.ID, sanitizePath(found), sanitizePath(filepath.Dir(dst)), vault.KeyfileEnv))
 			continue
 		}
 		registered := sl.Keyfile

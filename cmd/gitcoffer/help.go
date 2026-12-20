@@ -59,15 +59,18 @@ and the other key slots keep working.`,
 slot is independent, so a forgotten passphrase can be replaced with a
 remembered one via rekey.
 
-  gitcoffer key add [-keyfile <path>] <vault-directory>
+  gitcoffer key add [-keyfile <path>] [-kdf m=…,t=…,p=…] <vault-directory>
       Add a slot: prompts for the current passphrase, then for the new
       passphrase twice. With -keyfile the slot additionally requires
       that key file; the file is created with random bytes when it does
-      not exist. A key-file slot records the key file's exact path and
-      what its bytes hash to — a copy at another path does not unlock
-      it, but when the recorded path is gone (the vault and key file
-      moved together), the file is recognized by content in the folder
-      holding the vault. A vault holds at most 16 slots.
+      not exist. The slot records no path — only what the file's bytes
+      hash to — so the vault header never says where the second factor
+      lives. The file is found by content: at the path named by the
+      COFFER_KEYFILE environment variable, or among the files in the
+      folder holding the vault and in the vault folder itself. A key
+      file kept away from the vault (the stronger setup) therefore needs
+      COFFER_KEYFILE on every machine that opens the vault, and key add
+      says so when that applies. A vault holds at most 16 slots.
 
   gitcoffer key remove <vault-directory> <slot-id>
       Remove one slot by its id (see key list). The last remaining slot
@@ -113,7 +116,9 @@ recovery is still easy.`,
 		summary: "check the environment and the vault (no passphrase)",
 		detail: `Runs without a passphrase. Checks the environment — git
 version, whether git-remote-coffer is discoverable on PATH — and the
-vault: vault.meta shape, key-file presence, filesystem traits (for
+vault: vault.meta shape, where each key file comes from (found by
+content next to the vault, named by COFFER_KEYFILE, or missing),
+filesystem traits (for
 example the FAT-family 4 GiB single-file cap), leftover locks and temp
 files. Failures exit non-zero; warnings do not.`,
 	},
@@ -144,8 +149,10 @@ the command ask whether to remove the source — declining, or a
 non-interactive run, keeps it as the natural backup.
 
 After the move, every clone needs one line (printed for you):
-git remote set-url origin "coffer::<new-path>". Key-file slots whose
-recorded path the move invalidates are flagged, and a target on an
+git remote set-url origin "coffer::<new-path>". Key-file slots the move
+separates from their key file are flagged — a file recorded at a path
+the move invalidates (slots from earlier versions), or one sitting in
+the folder being left behind — and a target on an
 online or synced filesystem gets a word of caution — detected by
 filesystem type, so some cloud-sync folders that report as ordinary
 disks are not caught.`,
@@ -311,6 +318,12 @@ and exits 0 — a request for help, not an error. -h, --help, and help
 print this text and exit 0 too. git-remote-coffer, started by hand with
 no arguments, prints a note on what it is and exits 0 as well; git
 always starts it with a URL.
+
+ENVIRONMENT
+
+COFFER_KEYFILE   the path of a key file for key-file slots (see key
+                 add). Its content must match the slot; for a vault
+                 whose slots it does not match it is simply not used.
 
 WORDS THIS HELP USES
 

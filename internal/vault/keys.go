@@ -18,6 +18,27 @@ import (
 	"github.com/Ziqing7226/GitCoffer/internal/crypto"
 )
 
+// KeyfileEnv is the environment variable that names a key file
+// explicitly. Slots record no path (see AddSlotWithReport), so a key
+// file kept away from the vault — the stronger setup, where a thief of
+// the medium misses the second factor — is reached through it. Its
+// content must match the slot; for a vault whose slots it does not
+// match, it is simply not used.
+const KeyfileEnv = "COFFER_KEYFILE"
+
+// KeyfileSource says where a second-factor slot's key file was found.
+type KeyfileSource int
+
+const (
+	// KeyfileFromPath is the path recorded by a slot made before slots
+	// stopped recording paths.
+	KeyfileFromPath KeyfileSource = iota
+	// KeyfileFromEnv is the file named by COFFER_KEYFILE.
+	KeyfileFromEnv
+	// KeyfileFromSearch is the bounded content search next to the vault.
+	KeyfileFromSearch
+)
+
 // slotSecret assembles the KDF input for one slot. A relative key-file
 // path resolves against the vault directory — never the caller's working
 // directory, which for the remote helper is the pushing repository.
@@ -26,9 +47,44 @@ func slotSecret(dir string, slot crypto.Slot, passphrase string) (string, error)
 	case "", crypto.InputPassphrase:
 		return passphrase, nil
 	case crypto.InputPassphraseKeyfile:
-		if slot.Keyfile == "" {
-			return "", fmt.Errorf("slot %d requires a key file but none is configured", slot.ID)
+		data, _, _, err := LocateKeyfile(dir, slot)
+		if err != nil {
+			return "", err
 		}
+		return passphrase + string(data), nil
+	default:
+		// Unknown input type: a future format this build cannot use.
+		return "", fmt.Errorf("slot %d: unsupported input %q", slot.ID, slot.Input)
+	}
+}
+
+// KeyfileError reports that a second-factor slot's key file could not
+// be provided. Detail says what was tried and what to do about it.
+type KeyfileError struct {
+	Slot   int
+	Detail string
+}
+
+func (e *KeyfileError) Error() string {
+	return fmt.Sprintf("key file for slot %d: %s", e.Slot, e.Detail)
+}
+
+// LocateKeyfile finds and reads the key file of a second-factor slot.
+// The order is fixed:
+//
+//  1. the recorded path, for a slot that has one (slots made before
+//     paths stopped being recorded) — a file there whose content no
+//     longer matches the recorded hash is refused as changed, never
+//     skipped for another candidate;
+//  2. the file named by COFFER_KEYFILE, when its content matches;
+//  3. the content search next to the vault (FindKeyfileByID).
+//
+// A step that yields nothing is not an error by itself — an
+// environment variable set for another vault must not break this one —
+// but the failure names every step that was tried.
+func LocateKeyfile(dir string, slot crypto.Slot) ([]byte, string, KeyfileSource, error) {
+	var tried string
+	if slot.Keyfile != "" {
 		path := slot.Keyfile
 		if !filepath.IsAbs(path) {
 			path = filepath.Join(dir, path)
@@ -37,28 +93,56 @@ func slotSecret(dir string, slot crypto.Slot, passphrase string) (string, error)
 		// rewritten: refuse non-regular files (a device or FIFO would
 		// read forever) and bound the size.
 		data, err := readLimited(path, 1<<20)
-		if err != nil && slot.KeyfileID != "" {
-			// The recorded path is gone — a move between machines or
-			// drive letters. Recognize the key file by content.
-			if found, ferr := FindKeyfileByID(dir, slot.KeyfileID); ferr == nil {
-				if data, err = readLimited(found, 1<<20); err == nil {
-					path = found
-				}
+		if err == nil {
+			if slot.KeyfileID != "" && crypto.Hash(data) != slot.KeyfileID {
+				// The file at the recorded path changed since the slot
+				// was made — not the key file this slot was sealed with.
+				return nil, "", 0, &KeyfileError{Slot: slot.ID, Detail: fmt.Sprintf("%s no longer matches the key file recorded for this slot (content changed)", sanitizePath(path))}
 			}
+			return data, path, KeyfileFromPath, nil
 		}
-		if err != nil {
-			return "", fmt.Errorf("key file for slot %d: %v", slot.ID, sanitizePath(err.Error()))
+		if slot.KeyfileID == "" {
+			// A slot from before content recognition: the recorded path
+			// is the only way in.
+			return nil, "", 0, &KeyfileError{Slot: slot.ID, Detail: sanitizePath(err.Error())}
 		}
-		if slot.KeyfileID != "" && crypto.Hash(data) != slot.KeyfileID {
-			// The file at the recorded path changed since the slot was
-			// made — not the key file this slot was sealed with.
-			return "", fmt.Errorf("key file for slot %d: %s no longer matches the key file recorded for this slot (content changed)", slot.ID, sanitizePath(path))
-		}
-		return passphrase + string(data), nil
-	default:
-		// Unknown input type: a future format this build cannot use.
-		return "", fmt.Errorf("slot %d: unsupported input %q", slot.ID, slot.Input)
+		// The recorded path is gone — a move between machines or drive
+		// letters. Recognize the key file by content instead, but keep
+		// saying why the recorded path did not answer.
+		tried = fmt.Sprintf("the recorded path %s could not be read (%v)", sanitizePath(path), sanitizePath(err.Error()))
 	}
+	if slot.KeyfileID == "" {
+		return nil, "", 0, &KeyfileError{Slot: slot.ID, Detail: "the slot requires a key file but records neither a path nor a content id"}
+	}
+	if env := os.Getenv(KeyfileEnv); env != "" {
+		data, err := readLimited(env, 1<<20)
+		switch {
+		case err != nil:
+			tried = joinTried(tried, fmt.Sprintf("%s names %s, which could not be read (%v)", KeyfileEnv, sanitizePath(env), sanitizePath(err.Error())))
+		case crypto.Hash(data) != slot.KeyfileID:
+			tried = joinTried(tried, fmt.Sprintf("the file named by %s (%s) is not this slot's key file", KeyfileEnv, sanitizePath(env)))
+		default:
+			return data, env, KeyfileFromEnv, nil
+		}
+	} else {
+		tried = joinTried(tried, KeyfileEnv+" is not set")
+	}
+	if found, ferr := FindKeyfileByID(dir, slot.KeyfileID); ferr == nil {
+		if data, rerr := readLimited(found, 1<<20); rerr == nil && crypto.Hash(data) == slot.KeyfileID {
+			return data, found, KeyfileFromSearch, nil
+		}
+	}
+	return nil, "", 0, &KeyfileError{Slot: slot.ID, Detail: fmt.Sprintf(
+		"no file matching it was found in %s or %s (missing, or its content changed), and %s — put the key file back next to the vault (any copy with the original bytes) or point %s at it",
+		sanitizePath(filepath.Dir(dir)), sanitizePath(dir), tried, KeyfileEnv)}
+}
+
+// joinTried chains the reasons the lookup steps gave with semicolons.
+func joinTried(a, b string) string {
+	if a == "" {
+		return b
+	}
+	return a + "; " + b
 }
 
 // sanitizePath strips control characters (including terminal escape
@@ -111,12 +195,25 @@ func (s *Store) rewriteMeta() error {
 // authenticated against.
 func (s *Store) OpenedSlotID() int { return s.openedSlotID }
 
+// AddedSlot reports what a freshly added slot relies on.
+type AddedSlot struct {
+	ID int
+	// Keyfile is the absolute path of the key file the slot was sealed
+	// with (created if it did not exist); empty for a passphrase slot.
+	// It is reported, never recorded — see AddSlotWithReport.
+	Keyfile string
+	// Findable says the key file sits where content recognition looks
+	// (the folder holding the vault, or the vault folder), so the slot
+	// opens without COFFER_KEYFILE.
+	Findable bool
+}
+
 // AddSlot seals the vault's DEK under an additional passphrase, optionally
 // combined with a key file (second factor). A keyfile path that does not
-// yet exist is created with fresh random bytes, mode 0600, and its
-// absolute path is recorded in the slot; the user must back it up
-// separately from the vault. Returns the new slot id. Meta rewrites hold
-// the writer lock so concurrent key operations refuse rather than race.
+// yet exist is created with fresh random bytes, mode 0600; the user must
+// back it up separately from the vault. Returns the new slot id. Meta
+// rewrites hold the writer lock so concurrent key operations refuse
+// rather than race.
 func (s *Store) AddSlot(newPass, keyfile string) (int, error) {
 	return s.AddSlotParams(newPass, keyfile, crypto.DefaultParams())
 }
@@ -125,16 +222,28 @@ func (s *Store) AddSlot(newPass, keyfile string) (int, error) {
 // per-slot KDF cost selection of the 1.1.0 plan: each derivation is the
 // price of every offline guess against the slot, forever.
 func (s *Store) AddSlotParams(newPass, keyfile string, params crypto.Argon2Params) (int, error) {
+	added, err := s.AddSlotWithReport(newPass, keyfile, params)
+	return added.ID, err
+}
+
+// AddSlotWithReport is AddSlotParams, also reporting what a key-file
+// slot will rely on. A key-file slot records no path — only what the
+// file hashes to (`keyfile_id`) — so vault.meta carries no text that
+// can reveal a username or where the second factor lives; the slot
+// finds its file through COFFER_KEYFILE or the content search next to
+// the vault (LocateKeyfile). Slots made by earlier versions keep their
+// recorded path and keep opening from it.
+func (s *Store) AddSlotWithReport(newPass, keyfile string, params crypto.Argon2Params) (AddedSlot, error) {
 	release, err := s.AcquireLock()
 	if err != nil {
-		return 0, err
+		return AddedSlot{}, err
 	}
 	defer release()
 	if err := s.refreshMeta(); err != nil {
-		return 0, err
+		return AddedSlot{}, err
 	}
 	if len(s.meta.Slots) >= maxKeySlots {
-		return 0, fmt.Errorf("the vault already has the maximum of %d key slots", maxKeySlots)
+		return AddedSlot{}, fmt.Errorf("the vault already has the maximum of %d key slots", maxKeySlots)
 	}
 	id := 0
 	for _, sl := range s.meta.Slots {
@@ -144,33 +253,39 @@ func (s *Store) AddSlotParams(newPass, keyfile string, params crypto.Argon2Param
 	}
 	secret := newPass
 	var created *crypto.Slot
+	added := AddedSlot{ID: id}
 	if keyfile != "" {
 		keyfile, err = ensureKeyfile(s.dir, keyfile)
 		if err != nil {
-			return 0, err
+			return AddedSlot{}, err
 		}
 		data, err := readLimited(keyfile, 1<<20)
 		if err != nil {
-			return 0, err
+			return AddedSlot{}, err
 		}
 		secret = newPass + string(data)
 		created, err = crypto.SealSlot(id, secret, s.dek, s.meta.ID, params)
 		if err == nil {
 			created.Input = crypto.InputPassphraseKeyfile
-			created.Keyfile = keyfile
 			created.KeyfileID = crypto.Hash(data)
 		}
+		added.Keyfile = keyfile
 	} else {
 		created, err = crypto.SealSlot(id, secret, s.dek, s.meta.ID, params)
 	}
 	if err != nil {
-		return 0, err
+		return AddedSlot{}, err
 	}
 	s.meta.Slots = append(s.meta.Slots, *created)
 	if err := s.rewriteMeta(); err != nil {
-		return 0, err
+		return AddedSlot{}, err
 	}
-	return id, nil
+	if added.Keyfile != "" {
+		if _, ferr := FindKeyfileByID(s.dir, created.KeyfileID); ferr == nil {
+			added.Findable = true
+		}
+	}
+	return added, nil
 }
 
 // findKeyfileByID looks for a file whose SHA-256 matches id, searching
@@ -220,10 +335,6 @@ const maxKeyfileScan = 1000
 // would degenerate to the passphrase alone) without any warning.
 const minKeyfileSize = 16
 
-// ensureKeyfile makes the key file exist: an existing file is used as-is
-// (users may point at a file they manage), provided it carries real
-// entropy; a missing one is created with 32 random bytes. The returned
-// path is absolute.
 // resolveExistingPath resolves symlinks in the longest existing prefix
 // of p and rejoins the remainder. Used where a path may not exist yet
 // (a key file being created) but must still be compared canonically.
@@ -243,6 +354,11 @@ func resolveExistingPath(p string) string {
 	}
 }
 
+// ensureKeyfile makes the key file exist: an existing file is used as-is
+// (users may point at a file they manage), provided it carries real
+// entropy; a missing one is created with 32 random bytes. The returned
+// path is absolute — it is reported to the user, never recorded in the
+// slot.
 func ensureKeyfile(vaultDir, path string) (string, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
@@ -380,16 +496,9 @@ func (s *Store) RekeyParams(newPass string, params crypto.Argon2Params) error {
 		secret := newPass
 		var keyfileData []byte
 		if sl.Input == crypto.InputPassphraseKeyfile {
-			if sl.Keyfile == "" {
-				return fmt.Errorf("slot %d requires a key file but records none — the slot cannot be re-keyed; contact the vault administrator", sl.ID)
-			}
-			path := sl.Keyfile
-			if !filepath.IsAbs(path) {
-				path = filepath.Join(s.dir, path)
-			}
-			data, err := readLimited(path, 1<<20)
+			data, _, _, err := LocateKeyfile(s.dir, sl)
 			if err != nil {
-				return fmt.Errorf("key file for slot %d: %v", sl.ID, sanitizePath(err.Error()))
+				return err
 			}
 			secret = newPass + string(data)
 			keyfileData = data
@@ -400,6 +509,9 @@ func (s *Store) RekeyParams(newPass string, params crypto.Argon2Params) error {
 		}
 		if sl.Input != "" {
 			fresh.Input = sl.Input
+			// A slot with a recorded path keeps it (slots made by
+			// earlier versions open exactly as before); a path-less slot
+			// stays path-less.
 			fresh.Keyfile = sl.Keyfile
 			if keyfileData != nil {
 				// Re-keying reads the current key file: record what it

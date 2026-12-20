@@ -66,7 +66,6 @@ A single JSON object, created by `gitcoffer init`, rewritten only by
       "aead": { "algo": "xchacha20-poly1305", "nonce": "<b64, 24 bytes>" },
       "dek": "<b64: AEAD(plaintext = DEK, key = KEK, nonce, AAD(\"meta-slot/<vault id>/<slot id>\"))>",
       "input": "passphrase+keyfile",
-      "keyfile": "/path/to/coffer.key",
       "keyfile_id": "<64 hex: SHA-256 of the key-file bytes, optional>"
     }
   ]
@@ -78,8 +77,8 @@ Rules:
 - Readers MUST refuse an unknown `format_version`. Version 1 is exactly the
   value `1`.
 - Readers MUST ignore unrecognized JSON fields in any structure. Optional
-  fields added without a version bump (like `input` and `keyfile` below)
-  rely on this rule.
+  fields added without a version bump (like `input`, `keyfile`, and
+  `keyfile_id` below) rely on this rule.
 - There MUST be at least one slot. Multiple slots allow several passphrases
   or key files to open the same vault. Readers MAY bound the number of
   slots (the reference implementation: 16) and MAY bound the size of
@@ -88,21 +87,29 @@ Rules:
   re-sealing the same DEK in the same slot id with a fresh salt and nonce —
   object data is never re-encrypted.
 - `input` selects the KDF input: `passphrase` (default, omitted on disk)
-  or `passphrase+keyfile`. For `passphrase+keyfile`, `keyfile` names the
-  key file (readers resolve a relative path against the vault directory)
-  and the KEK is `Argon2id(passphrase ‖ key-file bytes, salt, m, t, p)`.
-  The key file is deliberately NOT part of the vault: losing it locks out
-  every slot that requires it.
-- `keyfile_id` (optional, the same version-free class as `input` and
-  `keyfile`) records the SHA-256 of the key-file bytes. When the recorded
-  path no longer exists — the vault-plus-key-file set moved between
-  machines or drive letters — a reader MAY recognize the file by content:
-  a shallow, bounded search of the vault's parent directory and the vault
-  directory itself, regular files only. A file found by content MUST hash
-  to `keyfile_id`; when the file at the recorded path no longer hashes to
-  it, the slot MUST be refused with a precise error (the key file
-  changed). Readers written before this field ignore it and rely on the
-  recorded path alone.
+  or `passphrase+keyfile`. For `passphrase+keyfile`, the KEK is
+  `Argon2id(passphrase ‖ key-file bytes, salt, m, t, p)`, and the slot
+  names its key file by `keyfile`, by `keyfile_id`, or by both. The key
+  file is deliberately NOT part of the vault: losing it locks out every
+  slot that requires it.
+- `keyfile` (optional) is the key file's path — absolute, or relative to
+  the vault directory — as recorded by versions before 1.0.2. The
+  reference implementation no longer writes it: a slot added since 1.0.2
+  carries `keyfile_id` alone, so the plaintext header holds no path text
+  (nothing that can reveal a username or say where the second factor
+  lives). A reader written before 1.0.2 knows only `keyfile`; it cannot
+  use a slot that has none, while the vault's other slots still open it.
+- `keyfile_id` (optional) records the SHA-256 of the key-file bytes. A
+  reader locates a slot's key file in this order:
+  1. the recorded `keyfile` path, when the slot has one — a file there
+     that does not hash to `keyfile_id` MUST be refused as changed, not
+     skipped for another candidate;
+  2. a file the user names for this vault — the reference implementation
+     reads the environment variable `COFFER_KEYFILE` and accepts it only
+     when its content hashes to `keyfile_id`;
+  3. a content search: a shallow, bounded scan of the vault's parent
+     directory and the vault directory itself, regular files only (a
+     file found by content MUST hash to `keyfile_id`).
 - The KEK is `Argon2id(passphrase, salt, m, t, p)` for the slot's stored
   parameters. A slot succeeds if and only if its `dek` field authenticates.
 - `salt` is 16 bytes at creation; readers SHOULD accept salts of at least
@@ -224,15 +231,15 @@ only through a deliberate spec change, never to make a failing build pass.
 
 ## 9. Format v2 (delta from v1)
 
-Format v2 (written by 1.1.0+) is v1 with one change, defined so a v2
-vault is byte-readable by this grammar and refused cleanly by v1-only
-readers:
+Format v2 (written by the 1.1.0 candidates, 1.0.2 and later) is v1 with
+one change, defined so a v2 vault is byte-readable by this grammar and
+refused cleanly by v1-only readers:
 
 - `vault.meta` carries `"format_version": 2`. Per §3, a reader MUST
-  refuse an unknown `format_version` — so a 1.0.0 binary refuses a v2
-  vault at the header with an explicit version error, before touching
-  any encrypted structure. This is the one-way door `gitcoffer migrate`
-  states before acting.
+  refuse an unknown `format_version` — so a 1.0.0 or 1.0.1 binary
+  refuses a v2 vault at the header with an explicit version error,
+  before touching any encrypted structure. This is the one-way door
+  `gitcoffer migrate` states before acting.
 - The manifest AAD additionally binds the generation number:
 
   ```text
