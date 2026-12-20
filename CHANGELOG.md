@@ -160,6 +160,10 @@
   setting the helper writes into the working repository, the key-file
   content search next to the vault, the three new header fields, and
   the copy `gitcoffer move` writes across disks.
+- development.md: the 1.1.0 work plan's status now says the work lives
+  on `main` (cherry-picked from the former `develop` branch) and names
+  the one item still open — key-file slots without a path in the
+  header.
 
 ## 1.0.1 (2026-12-20)
 

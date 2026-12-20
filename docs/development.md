@@ -255,13 +255,17 @@ decision, not an omission:
 
 ## The 1.1.0 work plan (named by the maintainer, 2026-10-12)
 
-Status (2026-10-27): every item below is implemented on the `develop`
-branch — check, upstream auto-attach, move, format v2 with the explicit
-migrate, migratable key-file paths (content recognition), gc repacking
-(`--repack`), and the brute-force options (`-kdf`, interactive backoff).
+Status (2026-12-20): the 1.1.0 work lives on `main`, cherry-picked
+from the former `develop` branch. Implemented: check, upstream
+auto-attach, move, format v2 with the explicit migrate, migratable
+key-file paths (content recognition), gc repacking (`--repack`), and
+the brute-force options (`-kdf`, interactive backoff). Still open:
+key-file slots without a path in the header (added to the plan on
+2026-12-14).
 The compatibility rule below holds throughout: v1 vaults stay v1 unless
 explicitly migrated, and nothing changes without the user acting. The
-branch awaits the release gate (rc, dual-OS device testing) before 1.1.0.
+work awaits the release gate (a candidate tag, dual-OS device testing)
+before 1.1.0.
 
 **Compatibility rule: upgrading to 1.1.0 must not change existing
 vaults.** The check command is read-only; move relocates a vault
