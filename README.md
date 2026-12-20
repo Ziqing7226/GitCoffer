@@ -30,7 +30,7 @@ encrypted. Without the passphrase, the files are noise. With the right
 credentials, the whole repository — every branch, tag, and commit —
 comes back from the vault.
 
-This is the stable **1.0.0** release, tested across three operating
+The stable release is **1.0.0**, tested across three operating
 systems and real drives ([how Coffer is tested](#how-coffer-is-tested)).
 The vault format is public and fixed, pinned by
 [test vectors](docs/test-vectors.json).

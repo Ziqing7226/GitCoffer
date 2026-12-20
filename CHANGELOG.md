@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 (2026-12-20)
 
+- A pre-release: the 1.0.0 product code unchanged — no Go source
+  differs from v1.0.0 — rebuilt with Go 1.27.5, plus the documentation
+  on this list. Vaults need nothing: 1.0.1 opens every 1.0.0 vault,
+  and 1.0.0 opens what 1.0.1 creates.
 - winget: merged and published on 2026-12-17
   (microsoft/winget-pkgs#450948). The install sections in the README
   and the guide now give `winget install Ziqing7226.GitCoffer` as a
@@ -19,8 +23,11 @@
 - Toolchain: Go 1.27.5 — encoding/json builds many error values from a
   crafted small input (GO-2026-7038 / CVE-2026-97050, a DoS-class
   flaw) and sits on the vault-header and manifest parse paths; the
-  standard library fixed it in 1.27.5. The 1.0.0 release binaries
-  predate the fix; the next release builds with the patched toolchain.
+  standard library fixed it in 1.27.5. The same line also carries the
+  crypto/x509 deny-list for the compromised eMudhra CA keys
+  (CVE-2026-111943, fixed in 1.27.3) — no runtime effect for Coffer,
+  whose code has no networking. The 1.0.0 release binaries predate
+  both; this release builds with the patched toolchain.
 - Privacy: PRIVACY.md — what the tool does with data: the plaintext
   vault header's exact contents, the transient lock file (hostname and
   process id), the plaintext temp files a push or repack keeps in the
