@@ -84,12 +84,22 @@ func TestHelpStatesTheMechanics(t *testing.T) {
 		"git-remote-coffer",
 		"stdin is not a terminal",
 		"EXIT CODES",
-		"exits 2",
+		"exits 0",
 		"at most 16 slots",
 	} {
 		if !strings.Contains(out, pin) {
 			t.Errorf("help text lost the fact %q", pin)
 		}
+	}
+	// The bare-run contract is stated where the exit codes are listed:
+	// a package validator runs each installed command with no
+	// arguments, and this is the line that keeps it a success.
+	if !strings.Contains(out, "Running gitcoffer with no arguments prints the command list on stdout\nand exits 0") {
+		tail := out
+		if len(tail) > 1500 {
+			tail = tail[len(tail)-1500:]
+		}
+		t.Errorf("help text lost the bare-run contract:\n%s", tail)
 	}
 }
 

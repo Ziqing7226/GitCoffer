@@ -164,6 +164,16 @@
   on `main` (cherry-picked from the former `develop` branch) and names
   the one item still open — key-file slots without a path in the
   header.
+- CLI: running `gitcoffer` with no arguments now prints the command
+  list on stdout and exits 0 (it printed the usage on stderr and exited
+  2), and `git-remote-coffer`, started with no arguments, prints a note
+  on what it is and exits 0 (it exited 128). Reason: package validators
+  start each installed command with no arguments and route any
+  non-zero exit to a human reviewer — winget's pipeline flagged exactly
+  these two runs on the 1.0.0 submission, so every winget update would
+  need the same manual review. Usage errors with arguments — unknown
+  command, missing subcommand, wrong argument count, bad flag — still
+  exit 2, and `key` without a subcommand now says what is missing.
 
 ## 1.0.1 (2026-12-20)
 

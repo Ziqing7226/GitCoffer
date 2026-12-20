@@ -215,7 +215,8 @@ loads it from.`,
 		summary: "print this help",
 		detail: `With no arguments prints the full help — every command,
 how passphrase prompts behave, and the exit codes. With a command name
-prints that command's section only.`,
+prints that command's section only. Running gitcoffer on its own, with
+no command at all, prints the short command list and exits 0.`,
 	},
 }
 
@@ -303,7 +304,11 @@ EXIT CODES
      refused operation)
 2    usage error: unknown command, wrong argument count, bad flag
 
-Running gitcoffer with no arguments prints the short usage and exits 2.
+Running gitcoffer with no arguments prints the command list on stdout
+and exits 0 — a request for help, not an error. -h, --help, and help
+print this text and exit 0 too. git-remote-coffer, started by hand with
+no arguments, prints a note on what it is and exits 0 as well; git
+always starts it with a URL.
 
 WORDS THIS HELP USES
 

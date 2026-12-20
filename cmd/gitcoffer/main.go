@@ -1,4 +1,6 @@
-// Command gitcoffer manages vaults: init creates one, status inspects it.
+// Command gitcoffer manages vaults: init creates one, and the other
+// commands inspect, maintain, and move it. `gitcoffer help` describes
+// every command from the terminal.
 package main
 
 import (
@@ -100,8 +102,14 @@ func renderVersion(stamped, mainVersion, rev, commitDate string, dirty bool) str
 
 func main() {
 	if len(os.Args) < 2 {
-		usage()
-		os.Exit(2)
+		// No arguments asks for the command list; it is not an error.
+		// It prints to stdout and exits 0. Package validators run a
+		// freshly installed command exactly this way and route any
+		// non-zero exit to a human reviewer (winget's pipeline does, and
+		// the first submission needed that review for this exit alone).
+		fmt.Printf("gitcoffer %s — manage encrypted git vaults\n\n", versionString())
+		fmt.Print(usageText())
+		return
 	}
 	var err error
 	switch os.Args[1] {
@@ -117,6 +125,7 @@ func main() {
 		err = completionCmd(os.Args[2:])
 	case "key":
 		if len(os.Args) < 3 {
+			fmt.Fprint(os.Stderr, "gitcoffer: key needs a subcommand — add, remove, or list\n\n")
 			usage()
 			os.Exit(2)
 		}
@@ -192,8 +201,16 @@ func versionCmd(args []string) error {
 	return nil
 }
 
+// usage prints the short command list on stderr, for usage errors.
 func usage() {
-	fmt.Fprint(os.Stderr, `usage: gitcoffer <command> [arguments] — run `+"`gitcoffer help`"+` for details
+	fmt.Fprint(os.Stderr, usageText())
+}
+
+// usageText is the short command list: what a usage error prints on
+// stderr, and what a bare `gitcoffer` prints on stdout. The detailed
+// text lives in help.go.
+func usageText() string {
+	return `usage: gitcoffer <command> [arguments] — run ` + "`gitcoffer help`" + ` for details
 
   gitcoffer init <vault-directory>              create a new encrypted vault
   gitcoffer status <vault-directory>            inspect a vault (refs need the passphrase)
@@ -214,7 +231,7 @@ func usage() {
   gitcoffer completion <bash|zsh|fish|powershell>
                                                 print a shell completion script
   gitcoffer help [<command>]                    print detailed usage for one command or all
-`)
+`
 }
 
 func initCmd(args []string) error {

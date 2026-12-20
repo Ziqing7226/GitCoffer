@@ -50,6 +50,11 @@ package are all live. docs/development.md tracks the release gate.
   narrative background. Examples use generic paths (`/mnt/usb/…`,
   `D:\backups\…`).
 - Follow Conventional Commits; one logical change per commit.
+- Both binaries exit 0 when started with no arguments: `gitcoffer`
+  prints the command list, `git-remote-coffer` a note on what it is.
+  winget's validation starts each installed command bare and routes a
+  non-zero exit to a human reviewer, so keep that behavior in the two
+  entry points (the e2e suite pins it).
 - Do not renumber or move docs/ files; link by relative path.
 - Build and test: `go build ./...`, `go vet ./...`, `go test ./...`. The
   e2e package drives real git and builds the binaries itself; git must be

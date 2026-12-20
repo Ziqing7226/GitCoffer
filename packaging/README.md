@@ -22,6 +22,15 @@ A new release repeats the loop: fill the hashes from the new
 `checksums.txt`, update the tap and the bucket, and open a new winget
 PR.
 
+One winget check is on the binaries, not the manifest. After installing,
+its validation pipeline starts every portable alias (`gitcoffer` and
+`git-remote-coffer`) with no arguments and raises
+`Validation-Executable-Error` for any non-zero exit — which a moderator
+must then review by hand. The 1.0.0 submission went through that for
+exit codes 2 and 128. Since 1.0.2 both commands exit 0 on a bare run
+(`gitcoffer` prints the command list, `git-remote-coffer` a note on what
+it is); keep that behavior in the two entry points.
+
 `docs/assets/logo-badge.png` is the repository's social-avatar image
 (set it under GitHub → Settings → General); it is deliberately not
 embedded in any page.

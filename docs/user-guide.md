@@ -17,14 +17,19 @@ management, recovery on a new machine, and maintenance.
 
 **Download a release** (Linux, Windows, macOS; amd64 and arm64) from the
 [releases page](https://github.com/Ziqing7226/GitCoffer/releases), unpack, and
-put both binaries on `PATH`. Verify with:
+put both binaries on `PATH`. Verify — the second command proves git can
+find the helper:
 
 ```console
 $ gitcoffer version
 gitcoffer v1.0.0
-$ git-remote-coffer          # run with no arguments, prints its usage note;
-                             # normally git invokes it for you
+$ git-remote-coffer
+git-remote-coffer is the GitCoffer remote helper: git starts it by itself for coffer::<vault-directory> URLs, so there is nothing to run by hand.
+Manage vaults with the gitcoffer command — `gitcoffer help` explains every one.
 ```
+
+Running `gitcoffer` with no arguments prints its command list and exits
+0, like `-h`; only a mistyped command or flag is an error (exit 2).
 
 On Windows, the PowerShell installer
 (`scripts/install.ps1`) does the same through `Invoke-WebRequest`.
